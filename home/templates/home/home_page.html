@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static wagtailcore_tags wagtailimages_tags peiligo_extras %}
+
+{% block body_class %}template-homepage{% endblock %}
+
+{% block content %}
+{% comment %}
+首页（Phase 8C 定稿，R4-A「Peiligo POP」落地；冻结层级）：
+Header → 紧急提示（例外性轻量条）→ Hero 轮播 → 五分类导航 → 校园快讯 → Footer。
+
+- Hero 轮播＝原轮播位的定稿呈现（复用 _carousel_entries 运行时口径与
+  Phase 7 渐进增强 carousel.js；data-carousel/data-carousel-item 仅为该
+  脚本 hook）。0 项整区不渲染；无 JS／增强失败时条目按文档流全部自然
+  可达（SSR 恒为权威）。条目为单一整体链接（无嵌套交互），封面图纯装饰
+  （aria-hidden），链接可访问名＝面板文字；无封面＝冻结几何海报回落。
+  外链 href 仍为既有确认链路（F-03），无裸外链。
+- 五分类导航＝真实 SectionPage（冻结顺序），身份沿用 SECTION_IDENTITY
+  冻结映射（cat-<tone> 类 + 同款线性图标），颜色不作唯一区分物（文字
+  标签恒在）。容器不是入口、永不进入（§6.2）。
+- 校园快讯＝旧「推荐/最新通知/近期活动」三区的统一组稿消费点（至多
+  3 张卡，去重、确定性组稿见 _campus_news_entries；后端能力原样保留）。
+  卡片为单一整体链接；封面回落＝板块静态几何插画（不逐条目生成）。
+- 旧独立搜索卡已移除（站内搜索由页头全局搜索承担）。
+{% endcomment %}
+
+{# 紧急提示（SiteSettings 站点级配置；空文案/窗口外不渲染，§13.4 口径不变） #}
+{% if alert %}
+<section class="site-alert" role="alert">
+    <p>{{ alert.text }}</p>
+</section>
+{% endif %}
+
+{# 页面主标题（视觉上由 Hero 大题承担；轮播条目标题用 h2，全页恒一个 h1） #}
+<h1 class="visually-hidden">{{ page.title }}</h1>
+
+{% if carousel_items %}
+<section class="hero" data-carousel aria-label="主打推荐">
+    {% for item in carousel_items %}
+    <div class="hero-slide" data-carousel-item>
+        <a class="hero-card" href="{{ item.href }}">
+            <div class="hero-panel">
+                <span class="hero-chip">{{ item.section_slug|section_short|default:"推荐" }}</span>
+                <h2 class="hero-title">{{ item.title }}</h2>
+                {% if item.summary %}
+                <p class="hero-sub">{{ item.summary }}</p>
+                {% endif %}
+                <span class="hero-cta">查看全文</span>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+                {% if item.cover %}
+                {% if forloop.first %}
+                {% image item.cover width-1600 alt="" class="hero-img" %}
+                {% else %}
+                {% image item.cover width-1600 alt="" loading="lazy" class="hero-img" %}
+                {% endif %}
+                {% else %}
+                <svg viewBox="0 0 720 620" preserveAspectRatio="xMidYMid slice" focusable="false">
+                    <rect width="720" height="620" fill="#e8f1ee"/>
+                    <circle cx="565" cy="150" r="86" fill="#ffc940"/>
+                    <circle cx="565" cy="150" r="118" fill="none" stroke="#e8590c" stroke-width="7" opacity=".55"/>
+                    <path d="M60 620V330c0-150 105-235 195-235s195 85 195 235v290z" fill="#1d5a50"/>
+                    <path d="M225 620V470c0-45 13-72 30-72s30 27 30 72v150z" fill="#e8f1ee"/>
+                    <path d="M0 560c60-26 120-26 180 0s120 26 180 0 120-26 180 0 120 26 180 0v60H0z" fill="#e8590c" opacity=".85"/>
+                    <g fill="#1d5a50" opacity=".28">
+                        <circle cx="64" cy="84" r="5"/><circle cx="104" cy="84" r="5"/><circle cx="144" cy="84" r="5"/>
+                        <circle cx="64" cy="124" r="5"/><circle cx="104" cy="124" r="5"/><circle cx="144" cy="124" r="5"/>
+                    </g>
+                    <circle cx="120" cy="300" r="14" fill="#2f7a6e"/>
+                    <circle cx="620" cy="420" r="10" fill="#7a5fc9" opacity=".7"/>
+                </svg>
+                {% endif %}
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</section>
+{% endif %}
+
+{# 五分类导航（冻结顺序＝SECTIONS；cat-<tone> 对应冻结身份色，图标＝同款线性族） #}
+<nav class="cats" aria-label="校园板块">
+    {% for section in section_entries %}
+    <a class="cat cat-{{ section.slug|section_tone }}" href="{% pageurl section %}">
+        {% include "includes/section_identity.html" with slug=section.slug only %}
+        <span class="cat-label">{{ section.title }}</span>
+    </a>
+    {% endfor %}
+</nav>
+
+{# 校园快讯（统一发现轨；0 条整区不渲染，1/2/3 条自然呈现，至多 3 张卡） #}
+{% if campus_news %}
+<section class="news" aria-labelledby="news-title">
+    <div class="sec-head">
+        <h2 id="news-title">校园快讯</h2>
+    </div>
+    <div class="news-rail">
+        {% for item in campus_news %}
+        <a class="news-card{% if item.section_slug %} tone-{{ item.section_slug|section_tone }}{% endif %}" href="{{ item.href }}">
+            <div class="news-art" aria-hidden="true">
+                {% if item.cover %}
+                {% image item.cover fill-800x520 alt="" class="news-img" %}
+                {% else %}
+                {% include "includes/section_art.html" with slug=item.section_slug only %}
+                {% endif %}
+            </div>
+            <div class="news-body">
+                {% if item.section_slug %}
+                <span class="tag tone-{{ item.section_slug|section_tone }}">{{ item.section_slug|section_short }}</span>
+                {% endif %}
+                <h3>{{ item.title }}</h3>
+                {% if item.summary %}
+                <p>{{ item.summary }}</p>
+                {% endif %}
+                <span class="news-meta">
+                    {% if item.department %}{{ item.department }} · {% endif %}<time datetime="{{ item.date|date:'Y-m-d' }}">{{ item.date|date:'m-d' }}</time>{% if item.event_status %} · {{ item.event_status }}{% endif %}
+                </span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock content %}
+
+{# 首页轮播渐进增强（首页升级 Phase 7，ADR-0007）：仅首页经 base.html 的 #}
+{# extra_js 注入点加载自有静态 carousel.js（defer 非阻塞；无 CDN/第三方）。 #}
+{# 无 JS / JS 失败时 SSR 条目全部自然可达，加载失败不产生死按钮（TASK K/N）。 #}
+{% block extra_js %}
+<script src="{% static 'js/carousel.js' %}" defer></script>
+{% endblock extra_js %}

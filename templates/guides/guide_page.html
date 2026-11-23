@@ -1,0 +1,26 @@
+{% extends "article_detail.html" %}
+{% load wagtailcore_tags %}
+
+{% block body_class %}template-guidepage{% endblock %}
+
+{% block article_meta %}
+<span>{{ page.category }}</span><span class="dot-sep">·</span>
+<span>{{ page.department }}</span><span class="dot-sep">·</span>
+<span>最后确认 {{ page.last_confirmed_on|date:"Y-m-d" }}</span>
+{% endblock %}
+
+{% block article_body %}
+{# 无 StreamField 正文（CONTENT_MODEL §10.1）：九字段结构化数据在同一 #}
+{# 文章壳内渲染，零迁移零新字段。 #}
+<div class="article-body">
+    <dl class="meta-list guide-fields">
+        <div><dt>地点</dt><dd>{{ page.location }}</dd></div>
+        <div><dt>开放时间</dt><dd>{{ page.opening_hours|linebreaksbr }}</dd></div>
+        <div><dt>联系方式</dt><dd>{{ page.contact|linebreaksbr }}</dd></div>
+        {% if page.extra_notes %}<div><dt>补充说明</dt><dd>{{ page.extra_notes|linebreaksbr }}</dd></div>{% endif %}
+        <div><dt>责任来源或责任单位</dt><dd>{{ page.responsible_party }}</dd></div>
+        <div><dt>维护方式</dt><dd>{{ page.get_maintenance_mode_display }}</dd></div>
+        <div><dt>最后确认日期或更新时间</dt><dd>{{ page.last_confirmed_on|date:"Y-m-d" }}</dd></div>
+    </dl>
+</div>
+{% endblock %}
