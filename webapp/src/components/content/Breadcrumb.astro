@@ -15,7 +15,7 @@ interface Props {
 const { parentTitle, parentUrl, title } = Astro.props;
 ---
 
-<nav class="breadcrumb" aria-label="面包屑">
+<nav class="breadcrumb breadcrumb-trail" aria-label="面包屑">
   <ol>
     <li>
       <a href="/">首页</a>
@@ -29,4 +29,15 @@ const { parentTitle, parentUrl, title } = Astro.props;
       <span aria-current="page">{title}</span>
     </li>
   </ol>
+</nav>
+
+<nav class="breadcrumb breadcrumb-back" aria-label="返回导航">
+  {parentTitle && parentUrl ? (
+    <>
+      <a href={parentUrl}>返回{parentTitle}</a>
+      <a href="/">首页</a>
+    </>
+  ) : (
+    <a href="/">返回首页</a>
+  )}
 </nav>

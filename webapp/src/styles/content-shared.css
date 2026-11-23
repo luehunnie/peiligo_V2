@@ -86,6 +86,29 @@
   color: #b3bdb7;
 }
 
+.breadcrumb-back {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .breadcrumb-trail {
+    display: none;
+  }
+
+  .breadcrumb-back {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+  }
+
+  .breadcrumb-back a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* ===== 过期体系（详情页横幅 + 列表行徽标，历史口径可见性配套） ===== */
 
 .badge-expired {

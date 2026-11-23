@@ -91,10 +91,8 @@ function heroChip(sectionSlug: string | null): string {
 </section>
 
 <style>
-  /* v1 peiligo.css「首页（Phase 8C 定稿）」hero 段逐字转写；断点反向
-     为移动优先（tokens.css 断点表）：基础值 = v1 @media (max-width: 760px)
-     档，761px 起恢复桌面双栏 Hero。轮播控件（prev/next/dots）由
-     carousel.js 动态创建、无 cid 作用域标记，样式在下方 is:global 块。 */
+  /* 761px 起使用桌面双栏 Hero。carousel.js 创建的控件没有作用域标记，
+     样式在下方 is:global 块。 */
 
   /* --- Hero 轮播（深青大板 × 封面/几何海报；移动档：图先声夺人） --- */
 
@@ -132,12 +130,6 @@ function heroChip(sectionSlug: string | null): string {
     align-items: flex-start;
     padding: 26px 20px 30px;
     background: var(--teal-deep);
-  }
-
-  /* 增强态（carousel.js 提交后）移动档为控件行预留净空（v1 88px 同款；
-     桌面档在下方媒体查询内以 clamp 版本覆盖）；静态单项不产生 */
-  .hero:where([data-carousel-enhanced]) .hero-panel {
-    padding-bottom: 88px;
   }
 
   .hero-panel::before {
@@ -244,6 +236,40 @@ function heroChip(sectionSlug: string | null): string {
     object-fit: cover;
   }
 
+  @media (max-width: 760px) {
+    .hero-art {
+      height: clamp(112px, 36vw, 180px);
+      aspect-ratio: auto;
+    }
+
+    .hero-panel {
+      padding: 16px;
+    }
+
+    .hero:where([data-carousel-enhanced]) .hero-panel {
+      padding-bottom: 58px;
+    }
+
+    .hero-title,
+    .hero-sub {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      margin-top: 8px;
+    }
+
+    .hero-title {
+      font-size: 22px;
+    }
+
+    .hero-cta {
+      min-height: 36px;
+      margin-top: 12px;
+    }
+  }
+
   /* ===== 平板/桌面档（v1 max-width 断点反向：761） ===== */
 
   @media (min-width: 761px) {
@@ -306,6 +332,13 @@ function heroChip(sectionSlug: string | null): string {
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+
+  @media (max-width: 760px) {
+    .carousel-controls {
+      left: 16px;
+      bottom: 12px;
+    }
   }
 
   /* 深底上的焦点环换 yellow（design-system 交互动效规则） */
