@@ -2,7 +2,7 @@
 // 板块列表页（SPEC-001-F06）。等价转写自 v1
 // home/templates/home/section_page.html（SectionPage.get_context 口径）。
 // 本文件承担页面编排与页面级区块（列表页头/大搜索框/空态），行渲染、
-// 分页与面包屑在 src/components/content/。
+// 分页与返回导航在 src/components/content/。
 //
 // 路由边界：slug 封闭五冻结值（v1 urls.py 正则同口径），其余路径一律 404
 // （Wagtail 树外路径同语义；F08 起渲染样式化 404 页——v1 404 页同口径，
@@ -24,7 +24,6 @@
 // ＝ v1 search_filters.department.name，零新增字段）。
 import "../../styles/content-shared.css";
 import "../../styles/content-listing.css";
-import Breadcrumb from "../../components/content/Breadcrumb.astro";
 import Pager from "../../components/content/Pager.astro";
 import ResultRow from "../../components/content/ResultRow.astro";
 import SectionIcon from "../../components/content/SectionIcon.astro";
@@ -139,15 +138,16 @@ const sectionUrl = `/${slug}/`;
   >
     {list ? (
       <Fragment>
-        <Breadcrumb title={list.section.title} />
-
         <section class="ls-head cat-mode" aria-labelledby="cat-title">
           <SectionIcon slug={slug} />
           <h1 id="cat-title">{pageTitle}</h1>
           <p class="ls-intro">{sectionPositioning(slug)}</p>
           <p class="archive-entry">
-            <a href={list.section.archive_url}>{list.section.title}·历史归档</a>
-            （含已过有效期内容）
+            <a href={list.section.archive_url}>
+              <span class="archive-title">{list.section.title}·历史归档</span>
+              <span class="archive-compact">查看归档 <span aria-hidden="true">›</span></span>
+            </a>
+            <span class="archive-title">（含已过有效期内容）</span>
           </p>
           <p class="ls-count">
             共 <strong>{list.pagination.total}</strong> 条
@@ -280,6 +280,10 @@ const sectionUrl = `/${slug}/`;
     font-weight: 600;
   }
 
+  .archive-compact {
+    display: none;
+  }
+
   .ls-count {
     margin: 14px 0 0;
     font-size: 13.5px;
@@ -288,5 +292,58 @@ const sectionUrl = `/${slug}/`;
 
   .ls-count strong {
     color: var(--ink);
+  }
+
+  @media (max-width: 760px) {
+    .ls-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 8px;
+      padding-top: 0;
+      text-align: left;
+    }
+
+    .cat-mode :global(.sec-ico),
+    .archive-title {
+      display: none;
+    }
+
+    .cat-mode h1 {
+      margin: 0;
+    }
+
+    .archive-entry {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .archive-compact {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .ls-intro,
+    .ls-count,
+    .ls-head form {
+      grid-column: 1 / -1;
+    }
+
+    .ls-intro {
+      margin: 4px 0 0;
+      font-size: 13px;
+    }
+
+    .ls-count {
+      grid-row: 4;
+      margin: 8px 0 0;
+      font-size: 12px;
+    }
   }
 </style>

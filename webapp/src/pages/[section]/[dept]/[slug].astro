@@ -100,9 +100,10 @@ const canonical = hasQuery ? Astro.url.origin + Astro.url.pathname : undefined;
     noindex={hasQuery || detail?.noindex}
     canonical={canonical}
     bodyClass={detail ? bodyClassForType(detail.type) : undefined}
+    sectionHref={`/${sectionSlug}/`}
   >
     {detail ? (
-      // 正文壳（含 expired 横幅/面包屑/五型分型渲染）＝ContentArticle
+      // 正文壳（含 expired 横幅/五型分型渲染）＝ContentArticle
       // 单一出处（与 E9 预览消费页同模板）
       <ContentArticle detail={detail} />
     ) : (

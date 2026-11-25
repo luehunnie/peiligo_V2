@@ -90,22 +90,6 @@
   }
 }
 
-.art-back {
-  max-width: 728px;
-  margin-top: 16px;
-  font-size: 13.5px;
-}
-
-.art-back a {
-  color: var(--teal-deep);
-  font-weight: 700;
-}
-
-.art-back a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* ===== 正文阅读区（final-reference .art-body 口径：728px 长文宽度、
    16.5px/1.88 行距、强标题层级；强调与链接保持品牌青） ===== */
 
@@ -225,6 +209,62 @@
   .article-body ul,
   .article-body ol {
     font-size: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .art-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    padding-top: 0;
+  }
+
+  .art-head h1 {
+    order: -1;
+    flex-basis: 100%;
+    margin: 0 0 10px;
+  }
+
+  .art-head .tag {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    line-height: inherit;
+  }
+
+  .art-meta {
+    gap: 0 8px;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .art-meta .dot-sep {
+    display: none;
+  }
+
+  .article-lede {
+    flex-basis: 100%;
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .article-body {
+    margin-top: 17px;
+    padding: 15px 0 8px;
+    border-top: 1px solid var(--line);
+    font-size: 16px;
+    line-height: 1.75;
+  }
+
+  .article-body :is(h2, h3, p) {
+    margin: 0;
+  }
+
+  .article-body > * + :is(h2, h3, p) {
+    margin-top: 9px;
   }
 }
 
