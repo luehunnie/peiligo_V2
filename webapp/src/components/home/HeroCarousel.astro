@@ -31,7 +31,7 @@ function heroChip(sectionSlug: string | null): string {
           <span class="hero-chip">{heroChip(item.section_slug)}</span>
           <h2 class="hero-title">{item.title}</h2>
           {item.summary && <p class="hero-sub">{item.summary}</p>}
-          <span class="hero-cta">查看全文<span aria-hidden="true"> ›</span></span>
+          <span class="hero-cta">查看全文<span aria-hidden="true"></span></span>
         </div>
         <div class="hero-art" aria-hidden="true">
           {!item.cover && item.section_slug && sectionTone(item.section_slug) && (
@@ -329,6 +329,10 @@ function heroChip(sectionSlug: string | null): string {
 
     .hero-cta span {
       display: inline;
+    }
+
+    .hero-cta span::after {
+      content: " ›";
     }
   }
 
