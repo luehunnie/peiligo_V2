@@ -5,8 +5,9 @@
 // 全部条目（无 JS 时按文档流自然可达），条目可见性与控件由
 // public/carousel.js 渐进增强（脚本在 index.astro 页面级引入）。语义上
 // 本区块标题为 h2——全页恒一个 h1（index.astro 的 visually-hidden 标题）。
-import { sectionShort } from "../../lib/sections";
+import { sectionShort, sectionTone } from "../../lib/sections";
 import type { Home } from "../../schemas/api-schema";
+import SectionIcon from "../content/SectionIcon.astro";
 
 interface Props {
   /** 轮播条目（home.carousel；调用方仅在非空时渲染本组件） */
@@ -30,9 +31,12 @@ function heroChip(sectionSlug: string | null): string {
           <span class="hero-chip">{heroChip(item.section_slug)}</span>
           <h2 class="hero-title">{item.title}</h2>
           {item.summary && <p class="hero-sub">{item.summary}</p>}
-          <span class="hero-cta">查看全文</span>
+          <span class="hero-cta">查看全文<span aria-hidden="true"> ›</span></span>
         </div>
         <div class="hero-art" aria-hidden="true">
+          {!item.cover && item.section_slug && sectionTone(item.section_slug) && (
+            <div class="hero-icon"><SectionIcon slug={item.section_slug} /></div>
+          )}
           {item.cover ? (
             <img
               class="hero-img"
@@ -94,7 +98,7 @@ function heroChip(sectionSlug: string | null): string {
   /* 761px 起使用桌面双栏 Hero。carousel.js 创建的控件没有作用域标记，
      样式在下方 is:global 块。 */
 
-  /* --- Hero 轮播（深青大板 × 封面/几何海报；移动档：图先声夺人） --- */
+  /* --- Hero 轮播（深青面板 × 封面/插画） --- */
 
   .hero {
     position: relative;
@@ -219,7 +223,7 @@ function heroChip(sectionSlug: string | null): string {
     background: var(--teal-soft);
   }
 
-  .hero-art svg {
+  .hero-art > svg {
     position: absolute;
     inset: 0;
     display: block;
@@ -236,37 +240,95 @@ function heroChip(sectionSlug: string | null): string {
     object-fit: cover;
   }
 
+  .hero-icon,
+  .hero-cta span {
+    display: none;
+  }
+
   @media (max-width: 760px) {
+    .hero-slide + .hero-slide {
+      margin-top: 8px;
+    }
+
+    .hero:where([data-carousel-enhanced]) .hero-slide {
+      margin-top: 0;
+    }
+
+    .hero-card {
+      grid-template-columns: minmax(0, 1fr) 28%;
+      grid-template-rows: auto;
+      min-height: 122px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      box-shadow: none;
+      background: var(--teal-deep);
+    }
+
     .hero-art {
-      height: clamp(112px, 36vw, 180px);
+      order: 0;
       aspect-ratio: auto;
     }
 
     .hero-panel {
-      padding: 16px;
+      gap: 4px;
+      padding: 14px;
     }
 
-    .hero:where([data-carousel-enhanced]) .hero-panel {
-      padding-bottom: 58px;
+    .hero-panel::before,
+    .hero-sub,
+    .hero-icon + svg {
+      display: none;
     }
 
-    .hero-title,
-    .hero-sub {
+    .hero-icon {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      color: var(--teal-deep);
+    }
+
+    .hero-icon :global(.sec-ico) {
+      width: 54%;
+      height: auto;
+      background: transparent;
+      color: inherit;
+    }
+
+    .hero-art .hero-icon :global(svg) {
+      width: 100%;
+      height: auto;
+    }
+
+    .hero-chip,
+    .hero-cta {
+      padding: 0 8px;
+      font-size: 12px;
+      letter-spacing: normal;
+    }
+
+    .hero-title {
       display: -webkit-box;
+      block-size: 2lh;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
       overflow: hidden;
       overflow-wrap: anywhere;
-      margin-top: 8px;
-    }
-
-    .hero-title {
-      font-size: 22px;
+      margin: 0;
+      font-size: clamp(16px, 4.3vw, 19px);
+      line-height: 1.35;
+      text-wrap: balance;
     }
 
     .hero-cta {
-      min-height: 36px;
-      margin-top: 12px;
+      display: inline-block;
+      width: auto;
+      min-height: 0;
+      margin-top: 4px;
+      padding: 2px 10px;
+    }
+
+    .hero-cta span {
+      display: inline;
     }
   }
 
@@ -332,13 +394,6 @@ function heroChip(sectionSlug: string | null): string {
     display: flex;
     align-items: center;
     gap: 12px;
-  }
-
-  @media (max-width: 760px) {
-    .carousel-controls {
-      left: 16px;
-      bottom: 12px;
-    }
   }
 
   /* 深底上的焦点环换 yellow（design-system 交互动效规则） */
@@ -407,5 +462,47 @@ function heroChip(sectionSlug: string | null): string {
     /* G3 偏差（AA 非文本 ≥3:1）：v1 coral #e8590c 对深面板 2.23:1，
        换 yellow（既有的「深底强调」语义色：焦点环/hero chip 同源）→ 5.20:1 */
     background: var(--yellow);
+  }
+
+  @media (max-width: 760px) {
+    .carousel-controls {
+      position: static;
+      justify-content: center;
+    }
+
+    .carousel-prev,
+    .carousel-next {
+      display: none;
+    }
+
+    .carousel-dots {
+      gap: 0;
+    }
+
+    .carousel-dot,
+    .carousel-dot[aria-current] {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 32px;
+      background: transparent;
+    }
+
+    .carousel-dot::after {
+      position: static;
+      width: 8px;
+      height: 8px;
+      background: var(--teal);
+    }
+
+    .carousel-dot[aria-current]::after {
+      width: 22px;
+      background: var(--coral);
+    }
+
+    .carousel-controls :focus-visible {
+      outline-color: var(--teal);
+      outline-offset: -3px;
+    }
   }
 </style>

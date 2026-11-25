@@ -20,9 +20,10 @@ interface Props {
 
 const { siteName } = Astro.props;
 const q = Astro.url.searchParams.get("q") ?? "";
+const isHome = Astro.url.pathname === "/";
 ---
 
-<header class="site-header">
+<header class:list={["site-header", { "home-header": isHome }]}>
   <div class="wrap header-grid">
     <a class="brand" href="/" aria-label={`${siteName} 首页`}>
       <img
@@ -64,6 +65,10 @@ const q = Astro.url.searchParams.get("q") ?? "";
         placeholder="搜资料、活动、软件…"
         aria-label="搜索站内内容"
       />
+      {isHome && (
+        <span class="search-placeholder" aria-hidden="true">站内搜索</span>
+      )}
+      <button type="submit">搜索</button>
     </form>
   </div>
 </header>
@@ -161,6 +166,109 @@ const q = Astro.url.searchParams.get("q") ?? "";
     /* G3 偏差（AA 文本 ≥4.5:1）：v1 --ink-2 对 teal-soft 底 4.41:1（临界不足），
        改用同族深字 token --teal-deep → 6.94:1（弱化层级保留，无新增色值） */
     color: var(--teal-deep);
+  }
+
+  .search button,
+  .search-placeholder {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .header-grid {
+      max-width: 540px;
+      padding: 6px clamp(12px, 4vw, 20px) 11px;
+      gap: 4px;
+    }
+
+    .brand {
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .search {
+      padding-inline: 14px 3px;
+      color: var(--teal-deep);
+    }
+
+    .search svg {
+      width: 18px;
+      height: 18px;
+      color: inherit;
+    }
+
+    .search input {
+      padding: 0;
+      font-size: 16px;
+    }
+
+    .search button {
+      display: inline-block;
+      min-width: 48px;
+      min-height: 38px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .home-header .header-grid {
+      grid-template-columns: auto minmax(0, 172px);
+      justify-content: space-between;
+      min-height: 0;
+      gap: 12px;
+      padding: 12px clamp(16px, 5vw, 24px) 8px;
+    }
+
+    .home-header .brand {
+      gap: 6px;
+    }
+
+    .home-header .brand img {
+      width: 22px;
+      height: 22px;
+    }
+
+    .home-header .wordmark {
+      font-size: 17px;
+    }
+
+    .home-header .search {
+      position: relative;
+      min-height: 38px;
+      padding-inline: 10px 3px;
+      gap: 5px;
+      border-width: 1px;
+    }
+
+    .home-header .search svg {
+      width: 15px;
+      height: 15px;
+      color: var(--ink-2);
+    }
+
+    .home-header .search input::placeholder {
+      color: transparent;
+    }
+
+    .home-header .search input:placeholder-shown + .search-placeholder {
+      display: block;
+      position: absolute;
+      inset-inline-start: 31px;
+      color: var(--ink-2);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .home-header .search button {
+      min-width: 42px;
+      min-height: 36px;
+      font-size: 12px;
+    }
   }
 
   @media (min-width: 761px) {

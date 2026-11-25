@@ -1,13 +1,14 @@
 ---
 // 首页（SPEC-001-F05）。等价转写自 v1 home/templates/home/home_page.html。
-// 本文件只承担页面编排（冻结层级：Header → 紧急提示（例外性轻量条）→
-// Hero 轮播 → 五分类导航 → 校园快讯 → Footer；h1 视觉上由 Hero 大题承担，
+// 本文件只承担页面编排（Header → 紧急提示（例外性轻量条）→
+// Hero 轮播 → 五分类导航 → 校园快讯 → 手机分区速览 → Footer；h1 视觉上由 Hero 大题承担，
 // 全页恒一个 h1（visually-hidden 的 page.title））：
 //   1. 取数与错误边界（下方数据面说明）；
 //   2. 查询参数态 SEO 状态选择（hasQuery → noindex/canonical）；
 //   3. 区块组装——区块标记与样式在 src/components/home/：
 //      HeroCarousel.astro（Hero 轮播＋轮播控件全局样式）、
 //      SectionNav.astro（五分类导航）、CampusNews.astro（校园快讯）、
+//      SectionOverview.astro（手机分区速览）、
 //      SectionPoster.astro（快讯卡无封面时的板块海报）。
 //
 // 数据面（契约 4 内容新鲜度）：每请求经 F04 客户端直连 /home 与 /chrome
@@ -23,6 +24,7 @@
 import CampusNews from "../components/home/CampusNews.astro";
 import HeroCarousel from "../components/home/HeroCarousel.astro";
 import SectionNav from "../components/home/SectionNav.astro";
+import SectionOverview from "../components/home/SectionOverview.astro";
 import FailureState from "../components/system/FailureState.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { unavailableResponse } from "../lib/responses";
@@ -57,6 +59,15 @@ const retryHref = Astro.url.pathname + Astro.url.search;
 
 const hasQuery = Astro.url.searchParams.toString() !== "";
 const canonical = hasQuery ? Astro.url.origin + Astro.url.pathname : undefined;
+const sectionResults = await Promise.all(
+  (home?.sections ?? []).map(({ slug }) => api.getSectionList(slug)),
+);
+const sectionLists = sectionResults.flatMap((result) =>
+  result.ok ? [result.data] : [],
+);
+const archiveHref = sectionLists.find(
+  ({ section }) => section.slug === "chronicle",
+)?.section.archive_url;
 ---
 
 <BaseLayout
@@ -79,7 +90,14 @@ const canonical = hasQuery ? Astro.url.origin + Astro.url.pathname : undefined;
 
       {home.carousel.length > 0 && <HeroCarousel items={home.carousel} />}
       <SectionNav sections={home.sections} />
-      {home.campus_news.length > 0 && <CampusNews items={home.campus_news} />}
+      {(home.campus_news.length > 0 || archiveHref) && (
+        <CampusNews
+          items={home.campus_news}
+          sections={home.sections}
+          archiveHref={archiveHref}
+        />
+      )}
+      {sectionLists.length > 0 && <SectionOverview lists={sectionLists} />}
     </Fragment>
   ) : (
     // 内容失败且无陈旧版本可回退（F08 统一失败态；HTTP 500 已在前置区设定）
@@ -108,6 +126,15 @@ const canonical = hasQuery ? Astro.url.origin + Astro.url.pathname : undefined;
 
   .site-alert p {
     margin: 0;
+  }
+
+  @media (max-width: 760px) {
+    :global(.template-homepage main.wrap) {
+      max-width: 540px;
+      padding: 18px clamp(16px, 5vw, 24px) 28px;
+      font-size: 15px;
+      line-height: 1.55;
+    }
   }
 </style>
 

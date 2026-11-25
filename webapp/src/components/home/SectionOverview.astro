@@ -1,0 +1,142 @@
+---
+import { sectionTone } from "../../lib/sections";
+import type { SectionList } from "../../schemas/api-schema";
+
+interface Props {
+  lists: SectionList[];
+}
+
+const { lists } = Astro.props;
+---
+
+<section class="overview" aria-labelledby="overview-title">
+  <h2 id="overview-title">分区速览</h2>
+  <div class="overview-list">
+    {lists.map(({ section, entries }) => (
+      <section
+        class:list={["overview-group", `tone-${sectionTone(section.slug)}`]}
+        aria-labelledby={`overview-${section.slug}`}
+      >
+        <div class="overview-heading">
+          <h3 id={`overview-${section.slug}`}>{section.title}</h3>
+          <a href={section.url} aria-label={`查看${section.title}全部内容`}>
+            查看全部 <span aria-hidden="true">›</span>
+          </a>
+        </div>
+        {entries.length > 0 && (
+          <ul>
+            {entries.slice(0, 3).map((entry) => (
+              <li><a href={entry.url}>{entry.title}</a></li>
+            ))}
+          </ul>
+        )}
+      </section>
+    ))}
+  </div>
+</section>
+
+<style>
+  .overview {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .overview {
+      display: block;
+      margin-top: 22px;
+    }
+
+    .overview h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      line-height: 1.4;
+    }
+
+    .overview-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .overview-group {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+    }
+
+    .tone-jishi {
+      --overview-soft: var(--coral-soft);
+      --overview-ink: var(--coral-deep);
+    }
+
+    .tone-huodong {
+      --overview-soft: var(--amber-soft);
+      --overview-ink: var(--amber-deep);
+    }
+
+    .tone-ziliao {
+      --overview-soft: var(--blue-soft);
+      --overview-ink: var(--blue-deep);
+    }
+
+    .tone-gongju {
+      --overview-soft: var(--violet-soft);
+      --overview-ink: var(--violet-deep);
+    }
+
+    .tone-zhinan {
+      --overview-soft: var(--teal-soft);
+      --overview-ink: var(--teal-deep);
+    }
+
+    .overview-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-inline: 14px;
+      border-radius: 13px 13px 0 0;
+      background: var(--overview-soft);
+    }
+
+    .overview-heading:only-child {
+      border-radius: 13px;
+    }
+
+    .overview-heading h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .overview-heading a {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 38px;
+      color: var(--overview-ink);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .overview-group ul {
+      list-style: none;
+      margin: 0;
+      padding: 0 14px 3px;
+    }
+
+    .overview-group li + li {
+      border-top: 1px solid var(--line);
+    }
+
+    .overview-group li a {
+      display: flex;
+      align-items: center;
+      min-height: 38px;
+      padding-block: 7px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+  }
+</style>

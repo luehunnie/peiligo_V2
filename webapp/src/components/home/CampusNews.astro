@@ -1,35 +1,39 @@
 ---
 // 首页校园快讯（SPEC-001-F05）。等价转写自 v1
 // home/templates/home/home_page.html「校园快讯」区块与 peiligo.css
-// 「首页」news 样式：移动档横向 rail（右侧露出下一张一角），761px 起三等
+// 「首页」news 样式：移动档紧凑列表，761px 起三等
 // 分网格（低数据构图：1 条大卡 / 2 条两等分，:has() 缺 support 时自然回落
 // 三等分，仍为合法构图）。板块徽标 tone 伴随（行内 .tag，soft 底 + deep
 // 字）；日期 Asia/Shanghai MM-DD（lib/dates）、活动三态中文标签
 // （lib/sections，v1 模板口径）。无封面条目由 SectionPoster 板块海报补位。
 import { publishedDateParts } from "../../lib/dates";
-import {
-  eventStatusLabel,
-  sectionShort,
-  sectionTone,
-} from "../../lib/sections";
+import { eventStatusLabel, sectionShort, sectionTone } from "../../lib/sections";
 import type { Home } from "../../schemas/api-schema";
 import SectionPoster from "./SectionPoster.astro";
 
 interface Props {
-  /** 快讯条目（home.campus_news；调用方仅在非空时渲染本组件） */
   items: Home["campus_news"];
+  sections: Home["sections"];
+  archiveHref?: string;
 }
 
-const { items } = Astro.props;
+const { items, sections, archiveHref } = Astro.props;
 ---
 
-<section class="news" aria-labelledby="news-title">
+<section
+  class:list={["news", { "news-archive-only": items.length === 0 }]}
+  aria-labelledby="news-title"
+>
   <div class="sec-head">
     <h2 id="news-title">校园快讯</h2>
+    {archiveHref && (
+      <a href={archiveHref}>查看归档 <span aria-hidden="true">›</span></a>
+    )}
   </div>
   <div class="news-rail">
     {items.map((item) => {
       const date = publishedDateParts(item.published_at);
+      const section = sections.find(({ slug }) => slug === item.section_slug);
       return (
         <a
           class:list={[
@@ -62,11 +66,17 @@ const { items } = Astro.props;
             <h3>{item.title}</h3>
             {item.summary && <p>{item.summary}</p>}
             <span class="news-meta">
-              {item.department && `${item.department} · `}
-              <time datetime={date.datetime}>{date.display}</time>
-              {item.event_status && ` · ${eventStatusLabel(item.event_status)}`}
+              {section && <strong>{section.title}</strong>}
+              {item.department && (
+                <span>{item.department}<span class="news-divider"> · </span></span>
+              )}
+              {date.display && <time datetime={date.datetime}>{date.display}</time>}
+              {item.event_status && (
+                <span class="news-status"> · {eventStatusLabel(item.event_status)}</span>
+              )}
             </span>
           </div>
+          <span class="news-arrow" aria-hidden="true">›</span>
         </a>
       );
     })}
@@ -74,11 +84,6 @@ const { items } = Astro.props;
 </section>
 
 <style>
-  /* v1 peiligo.css「首页」news 段逐字转写；断点反向为移动优先（tokens.css
-     断点表）：基础值 = v1 @media (max-width: 760px) 档，761px 起恢复桌面
-     网格。海报 SVG 由子组件 SectionPoster 渲染（无本组件作用域标记），
-     相关选择器经 :global() 命中。 */
-
   /* 行内栏目徽标：soft 底 + deep 字（小字对比达标），颜色伴随文字标签 */
   .tag {
     display: inline-flex;
@@ -97,32 +102,35 @@ const { items } = Astro.props;
   .tone-jishi {
     background: var(--coral-soft);
     color: var(--coral-deep);
+    --news-section-ink: var(--coral-deep);
   }
 
   .tone-huodong {
     background: var(--amber-soft);
     color: var(--amber-deep);
+    --news-section-ink: var(--amber-deep);
   }
 
   .tone-ziliao {
     background: var(--blue-soft);
     color: var(--blue-deep);
+    --news-section-ink: var(--blue-deep);
   }
 
   .tone-gongju {
     background: var(--violet-soft);
     color: var(--violet-deep);
+    --news-section-ink: var(--violet-deep);
   }
 
   .tone-zhinan {
     background: var(--teal-soft);
     color: var(--teal-deep);
+    --news-section-ink: var(--teal-deep);
   }
 
-  /* --- 校园快讯（移动档：横向 rail，右侧露出下一张的一角，仅该轨滚动） --- */
-
   .news {
-    padding-top: 40px;
+    padding-top: 22px;
   }
 
   .sec-head {
@@ -140,25 +148,12 @@ const { items } = Astro.props;
   }
 
   .news-rail {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 14px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: -20px;
-    padding-inline: 20px;
+    display: grid;
+    gap: 8px;
     margin-top: 18px;
-    scroll-snap-type: x mandatory;
-  }
-
-  .news-rail::-webkit-scrollbar {
-    display: none;
   }
 
   .news-card {
-    flex: none;
-    width: 82%;
-    scroll-snap-align: start;
     display: flex;
     flex-direction: column;
     background: var(--bg);
@@ -168,10 +163,6 @@ const { items } = Astro.props;
     transition:
       transform 0.2s ease,
       box-shadow 0.2s ease;
-  }
-
-  .news-card:only-child {
-    width: 100%;
   }
 
   .news-card:hover {
@@ -242,6 +233,95 @@ const { items } = Astro.props;
     font-variant-numeric: tabular-nums;
   }
 
+  .sec-head a,
+  .news-meta strong,
+  .news-arrow {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .sec-head {
+      align-items: center;
+      min-height: 38px;
+    }
+
+    .sec-head h2 {
+      font-size: 17px;
+      line-height: 1.4;
+      letter-spacing: normal;
+    }
+
+    .sec-head a {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 38px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .news-rail {
+      margin-top: 4px;
+    }
+
+    .news-rail:empty {
+      display: none;
+    }
+
+    .news-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 18px;
+      align-items: center;
+      gap: 8px;
+      min-height: 58px;
+      padding: 9px 14px;
+      border-radius: var(--radius-panel);
+    }
+
+    .news-card:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .news-art,
+    .tag,
+    .news-body p,
+    .news-divider,
+    .news-status {
+      display: none;
+    }
+
+    .news-body {
+      padding: 0;
+    }
+
+    .news-body h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .news-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 8px;
+      margin-top: 3px;
+      font-size: 12px;
+    }
+
+    .news-meta strong {
+      display: inline;
+      color: var(--news-section-ink);
+    }
+
+    .news-arrow {
+      display: block;
+      color: var(--teal-deep);
+    }
+  }
+
   /* ===== 平板/桌面档（v1 max-width 断点反向：761） ===== */
 
   @media (min-width: 761px) {
@@ -251,23 +331,13 @@ const { items } = Astro.props;
       padding-top: 52px;
     }
 
+    .news-archive-only {
+      display: none;
+    }
+
     .news-rail {
-      display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 18px;
-      overflow-x: visible;
-      margin-inline: 0;
-      padding-inline: 0;
-      scroll-snap-type: none;
-    }
-
-    .news-card {
-      width: auto;
-      scroll-snap-align: none;
-    }
-
-    .news-card:only-child {
-      width: auto;
     }
 
     .news-body h3 {

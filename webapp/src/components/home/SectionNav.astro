@@ -104,12 +104,6 @@ const { sections } = Astro.props;
 </nav>
 
 <style>
-  /* v1 peiligo.css「板块身份」逐字转写；断点反向为移动优先（tokens.css
-     断点表）：基础值 = v1 @media (max-width: 760px) 档（横向滑动条，仅该
-     轨滚动、文档不横向溢出）。F14 人工批准修正（Issue #37）：滑动条延展
-     至平板档（<981 一律横滑），981px 起恢复桌面网格（v1 761–980 三列
-     网格档不再保留）。 */
-
   /* --- 板块身份（冻结映射：仅 CSS 类，无数据字段） --- */
 
   .sec-ico {
@@ -148,7 +142,7 @@ const { sections } = Astro.props;
     background: var(--teal);
   }
 
-  /* --- 五分类导航（移动档：横向滑动条，仅该轨滚动，文档不横向溢出） --- */
+  /* --- 五分类导航（平板档：横向滑动条） --- */
 
   .cats {
     display: flex;
@@ -171,10 +165,7 @@ const { sections } = Astro.props;
 
   .cat {
     flex: none;
-    /* 卡宽 = 轨内容宽 / 2.65：静止时恒定呈现「两张整卡 + 右侧第 3 张
-       65% 切面」（参考图构图，切面比例与视口无关故全轨段稳定），右侧
-       部分卡即滑动暗示（无箭头/圆点/渐隐，快讯 rail 同一百分比卡宽
-       惯用法）；390px 档 ≈ 原 132px 定宽，视觉零回归。 */
+    /* 平板档保留两张整卡与第三张切面作为滚动提示。 */
     width: calc(100% / 2.65);
     display: flex;
     flex-direction: column;
@@ -250,7 +241,48 @@ const { sections } = Astro.props;
     background: #d8e8e2;
   }
 
-  /* ===== 桌面档（F14 修正：滑动条保持到 980，≥981 五列网格） ===== */
+  @media (max-width: 760px) {
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      overflow: visible;
+      margin: 6px 0 0;
+      padding: 0;
+    }
+
+    .cat,
+    .cat:hover {
+      width: auto;
+      align-items: center;
+      gap: 6px;
+      min-height: 74px;
+      padding: 3px 0;
+      background: transparent;
+      box-shadow: none;
+      transform: none;
+      text-align: center;
+    }
+
+    .cat .sec-ico {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-small);
+    }
+
+    .cat .sec-ico svg {
+      width: 28px;
+      height: 28px;
+      stroke-width: 2;
+    }
+
+    .cat-label {
+      font-size: clamp(11px, 3.2vw, 12px);
+      line-height: 1.25;
+      letter-spacing: normal;
+      overflow-wrap: anywhere;
+    }
+  }
 
   @media (min-width: 981px) {
     /* 分类：桌面网格五列（v1 ≥981 桌面档） */
