@@ -68,6 +68,7 @@ if (!detail) {
     chrome={chrome}
     noindex={true}
     bodyClass={bodyClassForType(detail.type)}
+    sectionHref={detail.section ? `/${detail.section.slug}/` : undefined}
   >
     <ContentArticle detail={detail} />
     {/* 页脚隐私覆盖（同 link-confirm 页先例）：缺省页脚 mailto body 会带

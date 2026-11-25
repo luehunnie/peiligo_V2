@@ -32,9 +32,10 @@ const mailto = feedbackMailto(
   pageUrl ?? Astro.url.toString(),
 );
 const year = new Date().getFullYear();
+const isHome = Astro.url.pathname === "/";
 ---
 
-<footer class="site-footer">
+<footer class:list={["site-footer", isHome && "home-footer"]}>
   <div class="wrap footer-inner">
     {/* v1 同款相邻书写（无源码空白）。注意：footer-brand 为 inline-flex，
         文本节点与 .wm-dot 本就是两个 flex 项，8px gap 作用于其间——v1 渲染
@@ -51,7 +52,12 @@ const year = new Date().getFullYear();
         <a href={mailto}>{feedbackEmail}</a> 。
       </p>
       <p class="footer-meta">
-        © {year} {siteName}
+        <span>© {year} {siteName}</span>
+        {!isHome && (
+          <a class="footer-home" href="/">
+            返回首页 <span aria-hidden="true">›</span>
+          </a>
+        )}
       </p>
     </div>
   </div>
@@ -116,8 +122,73 @@ const year = new Date().getFullYear();
     text-underline-offset: 3px;
   }
 
-  .footer-meta {
-    margin-top: 10px;
+  .footer-notes .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+
+  .footer-notes .footer-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .footer-home:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 760px) {
+    .site-footer {
+      margin-top: 0;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .footer-inner {
+      max-width: 540px;
+      padding: 8px clamp(12px, 4vw, 20px) 0;
+    }
+
+    .footer-brand {
+      display: none;
+    }
+
+    .footer-notes {
+      width: 100%;
+    }
+
+    .footer-notes p {
+      margin: 0 0 4px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+
+    .footer-notes a {
+      color: var(--teal-deep);
+    }
+
+    .footer-notes .footer-meta {
+      margin: 0;
+      min-height: 24px;
+    }
+
+    .home-footer {
+      background: var(--teal-deep);
+    }
+
+    .home-footer .footer-inner {
+      padding: 8px clamp(16px, 5vw, 24px);
+    }
+
+    .home-footer .footer-notes :is(p, a) {
+      color: #fff;
+    }
   }
 
   @media (min-width: 761px) {

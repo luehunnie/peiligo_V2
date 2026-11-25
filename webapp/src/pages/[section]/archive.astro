@@ -15,7 +15,6 @@
 // 500，刷新重试＝同 URL 重放）。
 import "../../styles/content-shared.css";
 import "../../styles/content-listing.css";
-import Breadcrumb from "../../components/content/Breadcrumb.astro";
 import ResultRow from "../../components/content/ResultRow.astro";
 import FailureState from "../../components/system/FailureState.astro";
 import NotFoundPage from "../../components/system/NotFoundPage.astro";
@@ -101,20 +100,14 @@ const pageTitle = sectionTitle
     noindex
     canonical={Astro.url.origin + Astro.url.pathname}
     bodyClass="template-sectionarchive"
+    sectionHref={sectionUrl}
   >
     {archive ? (
       <Fragment>
-        <Breadcrumb
-          parentTitle={archive.section.title}
-          parentUrl={sectionUrl}
-          title="历史归档"
-        />
-
         <div class="page-head">
           <h1>{pageTitle}</h1>
           <p class="section-lede">
             本板块内容按发布时间倒序留存，含已过有效期的条目。
-            <a href={sectionUrl}>返回{archive.section.title}</a>
           </p>
         </div>
 

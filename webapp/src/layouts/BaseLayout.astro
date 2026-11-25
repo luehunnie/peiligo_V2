@@ -21,6 +21,7 @@ import "../styles/tokens.css";
 import "../styles/base.css";
 import { site } from "../lib/site";
 import type { Chrome } from "../schemas/api-schema";
+import ReturnNav from "../components/content/ReturnNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 
@@ -37,6 +38,7 @@ interface Props {
   canonical?: string;
   /** 对应 v1 {% block body_class %}（如 template-homepage） */
   bodyClass?: string;
+  sectionHref?: string;
 }
 
 const {
@@ -46,7 +48,9 @@ const {
   noindex = false,
   canonical,
   bodyClass,
+  sectionHref,
 } = Astro.props;
+const isHome = Astro.url.pathname === "/";
 ---
 
 <!doctype html>
@@ -69,7 +73,8 @@ const {
     <slot name="header">
       <SiteHeader siteName={chrome.site_name} />
     </slot>
-    <main id="main-content" class="wrap">
+    <main id="main-content" class:list={["wrap", !isHome && "inner-main"]}>
+      {!isHome && <ReturnNav sectionHref={sectionHref} />}
       <slot />
     </main>
     <slot name="footer">
@@ -81,3 +86,19 @@ const {
     </slot>
   </body>
 </html>
+
+<style>
+  @media (max-width: 760px) {
+    .wrap.inner-main {
+      flex: none;
+      max-width: 540px;
+      padding: 14px clamp(12px, 4vw, 20px) 26px;
+    }
+
+    .inner-main :global(h1) {
+      font-size: 25px;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+  }
+</style>

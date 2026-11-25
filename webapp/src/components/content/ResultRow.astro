@@ -57,7 +57,7 @@ const metaParts = [
 ].filter(Boolean);
 ---
 
-<a class="r-row" href={entry.url}>
+<a class:list={["r-row", showSection && "r-cross-section"]} href={entry.url}>
   <span class:list={["tag", tone && `tone-${tone}`]}>
     {entry.section_slug
       ? sectionShort(entry.section_slug)
@@ -81,4 +81,5 @@ const metaParts = [
     )}
     <p class="r-meta">{metaParts.join(" · ")}</p>
   </div>
+  <span class="r-arrow" aria-hidden="true">›</span>
 </a>

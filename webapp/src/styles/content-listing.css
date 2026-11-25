@@ -75,6 +75,61 @@
   color: var(--ink-2);
 }
 
+.r-arrow {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .results {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+  }
+
+  .r-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 58px;
+    padding: 9px 12px;
+    border-bottom: 0;
+  }
+
+  .r-row + .r-row {
+    border-top: 1px solid var(--line);
+  }
+
+  .r-row:not(.r-cross-section) > .tag {
+    display: none;
+  }
+
+  .r-main {
+    flex: 1;
+  }
+
+  .r-main h2 {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+
+  .r-main p {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .r-main .r-meta {
+    font-size: 12px;
+  }
+
+  .r-arrow {
+    display: block;
+    width: 18px;
+    text-align: center;
+    color: var(--teal-deep);
+  }
+}
+
 /* ===== 分页（final-reference .pager） ===== */
 
 .pager {
@@ -257,4 +312,39 @@ a.pg:hover {
 
 .big-search button:hover {
   background: var(--teal);
+}
+
+@media (max-width: 760px) {
+  .big-search {
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0 3px 0 14px;
+    border: 1px solid transparent;
+    box-shadow: none;
+  }
+
+  .big-search:focus-within {
+    border-color: var(--teal);
+  }
+
+  .big-search input {
+    font-size: 16px;
+  }
+
+  .big-search button {
+    padding-inline: 12px;
+    background: transparent;
+    color: var(--teal-deep);
+    font-size: 13px;
+  }
+
+  .big-search button:hover {
+    background: transparent;
+    text-decoration: underline;
+  }
+
+  .pager a {
+    min-width: 44px;
+    height: 44px;
+  }
 }

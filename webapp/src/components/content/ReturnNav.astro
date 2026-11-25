@@ -1,0 +1,37 @@
+---
+interface Props {
+  sectionHref?: string;
+}
+
+const { sectionHref } = Astro.props;
+---
+
+<nav class="return-nav" aria-label="页面导航">
+  <a href={sectionHref ?? "/"}>
+    <span aria-hidden="true">‹</span>
+    {sectionHref ? "返回栏目" : "返回首页"}
+  </a>
+  {sectionHref && <a href="/">首页</a>}
+</nav>
+
+<style>
+  .return-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 17px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .return-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+  }
+</style>
