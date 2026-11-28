@@ -4,25 +4,6 @@
 {% block body_class %}template-homepage{% endblock %}
 
 {% block content %}
-{% comment %}
-首页（Phase 8C 定稿，R4-A「Peiligo POP」落地；冻结层级）：
-Header → 紧急提示（例外性轻量条）→ Hero 轮播 → 五分类导航 → 校园快讯 → Footer。
-
-- Hero 轮播＝原轮播位的定稿呈现（复用 _carousel_entries 运行时口径与
-  Phase 7 渐进增强 carousel.js；data-carousel/data-carousel-item 仅为该
-  脚本 hook）。0 项整区不渲染；无 JS／增强失败时条目按文档流全部自然
-  可达（SSR 恒为权威）。条目为单一整体链接（无嵌套交互），封面图纯装饰
-  （aria-hidden），链接可访问名＝面板文字；无封面＝冻结几何海报回落。
-  外链 href 仍为既有确认链路（F-03），无裸外链。
-- 五分类导航＝真实 SectionPage（冻结顺序），身份沿用 SECTION_IDENTITY
-  冻结映射（cat-<tone> 类 + 同款线性图标），颜色不作唯一区分物（文字
-  标签恒在）。容器不是入口、永不进入（§6.2）。
-- 校园快讯＝旧「推荐/最新通知/近期活动」三区的统一组稿消费点（至多
-  3 张卡，去重、确定性组稿见 _campus_news_entries；后端能力原样保留）。
-  卡片为单一整体链接；封面回落＝板块静态几何插画（不逐条目生成）。
-- 旧独立搜索卡已移除（站内搜索由页头全局搜索承担）。
-{% endcomment %}
-
 {# 紧急提示（SiteSettings 站点级配置；空文案/窗口外不渲染，§13.4 口径不变） #}
 {% if alert %}
 <section class="site-alert" role="alert">
@@ -86,7 +67,7 @@ Header → 紧急提示（例外性轻量条）→ Hero 轮播 → 五分类导�
     {% endfor %}
 </nav>
 
-{# 校园快讯（统一发现轨；0 条整区不渲染，1/2/3 条自然呈现，至多 3 张卡） #}
+{# 校园快讯 #}
 {% if campus_news %}
 <section class="news" aria-labelledby="news-title">
     <div class="sec-head">
@@ -117,6 +98,21 @@ Header → 紧急提示（例外性轻量条）→ Hero 轮播 → 五分类导�
         </a>
         {% endfor %}
     </div>
+</section>
+{% endif %}
+{% if section_overviews %}
+<section class="news" aria-labelledby="overview-title">
+    <div class="sec-head"><h2 id="overview-title">分区速览</h2></div>
+    {% for section, pages in section_overviews %}
+    <section aria-labelledby="overview-{{ section.slug }}">
+        <h3 id="overview-{{ section.slug }}"><a href="{% pageurl section %}">{{ section.title }}</a></h3>
+        <ul>
+            {% for entry in pages %}
+            <li><a href="{% pageurl entry %}">{{ entry.title }}</a></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endfor %}
 </section>
 {% endif %}
 {% endblock content %}

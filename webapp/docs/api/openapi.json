@@ -35,8 +35,8 @@
     "/home": {
       "get": {
         "operationId": "getHome",
-        "summary": "首页数据（E2；等价 HomePage.get_context，Phase 8C 定稿层级）",
-        "description": "可见性 CURRENT_DEFAULT。carousel = _carousel_entries 同口径（is_on_display 每请求复核，失效静默跳过，≤5）；sections = live SectionPage 按 SECTIONS 冻结顺序（与 E1 的常量清单不同，此处查库过滤 live）；campus_news = _campus_news_entries 同一组稿规则：推荐位（创建序）→最新通知（8 条内）→近期活动（4 条内）补位、已结束活动跳过、pk 去重、≤3。summary 截断（60/50 字）在服务端完成，与现状渲染一致。",
+        "summary": "首页轮播、校园快讯及分区速览（E2）",
+        "description": "轮播与快讯按各自队列顺序展示当前可读的站内内容，各至多 5 条。五板块导航按固定顺序排列。速览仅包含有内容的板块，每板块最多 3 条，按最新公开发布时间倒序，缺少最新时间时取首次发布时间。",
         "responses": {
           "200": {
             "description": "首页数据",
@@ -698,23 +698,12 @@
       },
       "CarouselEntry": {
         "type": "object",
-        "required": [
-          "kind",
-          "title",
-          "href",
-          "cover",
-          "summary",
-          "section_slug"
-        ],
+        "required": ["title", "href", "cover", "summary", "section_slug"],
         "properties": {
-          "kind": { "type": "string", "enum": ["internal", "external"] },
-          "title": {
-            "type": "string",
-            "description": "站内项取目标页 title；外链项 external_title"
-          },
+          "title": { "type": "string" },
           "href": {
             "type": "string",
-            "description": "站内项＝目标页具名 URL；外链项＝确认链（confirm_href 同构，无裸外链）"
+            "description": "站内内容页 URL"
           },
           "cover": {
             "oneOf": [
@@ -725,12 +714,9 @@
           },
           "summary": {
             "type": "string",
-            "description": "页型化一职摘要截断 60 字；外链项恒空串"
+            "description": "内容页摘要截断 60 字"
           },
-          "section_slug": {
-            "type": ["string", "null"],
-            "description": "null 时前端回落中性「推荐」chip，不猜板块"
-          }
+          "section_slug": { "$ref": "#/components/schemas/SectionSlugEnum" }
         }
       },
       "CampusNewsEntry": {
@@ -748,7 +734,7 @@
           "event_status"
         ],
         "properties": {
-          "type": { "$ref": "#/components/schemas/PageTypeEnum" },
+          "type": { "type": "string", "enum": ["notice", "article", "material", "guide"] },
           "id": { "type": "integer" },
           "title": { "type": "string" },
           "href": { "type": "string" },
@@ -760,7 +746,7 @@
             "description": "fill-800x520；null 时板块静态几何插画回落（归前端冻结资产）"
           },
           "summary": { "type": "string", "description": "一职摘要截断 50 字" },
-          "section_slug": { "type": ["string", "null"] },
+          "section_slug": { "$ref": "#/components/schemas/SectionSlugEnum" },
           "department": { "type": "string", "description": "部门名；无则空串" },
           "published_at": {
             "type": ["string", "null"],
@@ -775,9 +761,39 @@
           }
         }
       },
+      "HomeSection": {
+        "type": "object",
+        "required": ["slug", "title", "url"],
+        "properties": {
+          "slug": { "$ref": "#/components/schemas/SectionSlugEnum" },
+          "title": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      },
+      "SectionOverview": {
+        "type": "object",
+        "required": ["section", "entries"],
+        "properties": {
+          "section": { "$ref": "#/components/schemas/HomeSection" },
+          "entries": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["title", "url", "published_at"],
+              "properties": {
+                "title": { "type": "string" },
+                "url": { "type": "string" },
+                "published_at": { "type": ["string", "null"], "format": "date-time" }
+              }
+            }
+          }
+        }
+      },
       "Home": {
         "type": "object",
-        "required": ["title", "alert", "carousel", "sections", "campus_news"],
+        "required": ["title", "alert", "carousel", "sections", "campus_news", "section_overviews"],
         "properties": {
           "title": {
             "type": "string",
@@ -797,21 +813,18 @@
           "sections": {
             "type": "array",
             "maxItems": 5,
-            "items": {
-              "type": "object",
-              "required": ["slug", "title", "url"],
-              "properties": {
-                "slug": { "$ref": "#/components/schemas/SectionSlugEnum" },
-                "title": { "type": "string" },
-                "url": { "type": "string" }
-              }
-            },
-            "description": "本页下已发布 SectionPage 按 SECTIONS 冻结顺序（get_children().live()，与 E1 常量清单的差异即现状差异）"
+            "items": { "$ref": "#/components/schemas/HomeSection" },
+            "description": "已公开的板块按 SECTIONS 顺序排列"
           },
           "campus_news": {
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 5,
             "items": { "$ref": "#/components/schemas/CampusNewsEntry" }
+          },
+          "section_overviews": {
+            "type": "array",
+            "maxItems": 5,
+            "items": { "$ref": "#/components/schemas/SectionOverview" }
           }
         }
       },

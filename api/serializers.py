@@ -8,11 +8,8 @@ home/views.py）；本模块零业务逻辑，仅做取数结果的形状投影�
 
 from urllib.parse import quote
 
-from home.models import (
-    CAMPUS_NEWS_MAX_ITEMS,
-    _campus_news_entry,
-    _content_summary,
-)
+from home.display import display_item
+from home.models import _content_summary
 from notices.models import EventFieldsMixin
 from search.services import LIST_PAGE_SIZE, type_identifier
 
@@ -181,18 +178,20 @@ def breadcrumb(page):
     return items
 
 
-def carousel_entry(entry):
-    """CarouselEntry（消费 home.models._carousel_entries 的既有字典）。"""
+def carousel_entry(page):
+    entry = display_item(page, 60)
     cover = entry["cover"]
-    data = dict(entry)
-    data["cover"] = image_ref(cover, RENDITION_CAROUSEL, alt="") if cover else None
-    return data
+    return {
+        "title": entry["title"],
+        "href": entry["href"],
+        "cover": image_ref(cover, RENDITION_CAROUSEL, alt="") if cover else None,
+        "summary": entry["summary"],
+        "section_slug": entry["section_slug"],
+    }
 
 
 def campus_news_entry(page):
-    """CampusNewsEntry（单条构造复用 home.models._campus_news_entry，
-    追加 type/id 两契约键；cover 归 fill-800x520）。"""
-    base = _campus_news_entry(page)
+    base = display_item(page, 50)
     cover = base["cover"]
     return {
         "type": type_identifier(type(page)),
@@ -208,30 +207,18 @@ def campus_news_entry(page):
     }
 
 
-def campus_news_pages(featured_entries, latest_notices, upcoming_events):
-    """快讯组稿选择（镜像 home.models._campus_news_entries 的确定性规则：
-    已结束活动仅允许有效人工推荐 → pk 去重先到先得 → 上限 CAMPUS_NEWS_MAX_ITEMS）。
+def home_section(section):
+    return {"slug": section.slug, "title": section.title, "url": section.url}
 
-    ponytail: 与 _campus_news_entries 的选择循环字面同构——该函数返回展示
-    字典不含页面引用，API 侧需 type/id；规则为冻结常量，漂移由契约测试
-    把守（v1 若改组稿规则需同步此处）。
-    """
-    pages = []
-    seen = set()
-    featured_ids = {page.pk for page in featured_entries}
-    for page in (*featured_entries, *latest_notices, *upcoming_events):
-        if (
-            page.pk not in featured_ids
-            and getattr(page, "event_status", None) == EventFieldsMixin.STATUS_ENDED
-        ):
-            continue
-        if page.pk in seen:
-            continue
-        seen.add(page.pk)
-        pages.append(page)
-        if len(pages) == CAMPUS_NEWS_MAX_ITEMS:
-            break
-    return pages
+
+def section_overview(section, pages):
+    return {
+        "section": home_section(section),
+        "entries": [
+            {"title": page.title, "url": page.url, "published_at": iso(page.published_at)}
+            for page in pages
+        ],
+    }
 
 
 def page_detail_data(page, preview=False):
