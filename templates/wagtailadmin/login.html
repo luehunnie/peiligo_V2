@@ -1,8 +1,11 @@
 {% extends "wagtailadmin/admin_base.html" %}
-{% load i18n wagtailadmin_tags %}
+{% load static i18n wagtailadmin_tags %}
 {# AVR②（契约 §3 品牌 + i18n 残留）。上游：Wagtail 7.4.2 wagtailadmin/login.html（76 行）。仅三处改动（升级 7.4.x 时重新 diff）：① branding_login 块换 Peiligo 品牌标题；② formattedfield 传 label_text——LoginForm 的 username/password 沿用 Django 自动标签（“Username”/“Password”，非 msgid 无法经 LOCALE_PATHS 补译），在此显式给中文；③ branding_logo 块以 Peiligo 字标替换默认鸟标。其余逐行保持上游原样。 #}
 {% block titletag %}{% trans "Sign in" %}{% endblock %}
 {% block bodyclass %}login{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/login-loader.js' %}" defer></script>
+{% endblock %}
 
 {% block furniture %}
     <main class="content-wrapper" id="main">
@@ -70,9 +73,33 @@
 
         {% block branding_logo %}
             <div class="login-logo">
-                <span class="plg-brand__mark" aria-hidden="true">P</span>
-                <span class="plg-brand__name">Peiligo</span>
+                <span class="plg-brand__emblem" aria-hidden="true">
+                    <img class="plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" width="54" height="44" alt="">
+                    <img class="plg-logo-img--dark" src="{% static 'img/peiligo-admin-logo-dark.svg' %}" width="54" height="44" alt="">
+                </span>
+                <span class="plg-brand__name">Peiligo<span class="plg-brand__dot">.</span></span>
             </div>
         {% endblock %}
     </main>
+    <div
+        class="plg-login-loader"
+        data-plg-login-loader
+        role="status"
+        aria-live="polite"
+        aria-hidden="true"
+    >
+        <div class="plg-login-loader__ambient" aria-hidden="true"></div>
+        <div class="plg-login-loader__stage">
+            <div class="plg-login-loader__logo-wrap">
+                <span class="plg-login-loader__ring" aria-hidden="true"></span>
+                <img class="plg-login-loader__logo plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" width="156" height="129" alt="">
+                <img class="plg-login-loader__logo plg-logo-img--dark" src="{% static 'img/peiligo-admin-logo-dark.svg' %}" width="156" height="129" alt="">
+            </div>
+            <div class="plg-login-loader__copy">
+                <span class="plg-login-loader__brand">Peiligo<span class="plg-brand__dot">.</span></span>
+                <span class="plg-login-loader__subtitle">正在进入工作台…</span>
+            </div>
+            <div class="plg-login-loader__bar" aria-hidden="true"><span></span></div>
+        </div>
+    </div>
 {% endblock %}

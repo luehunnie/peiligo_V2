@@ -1,0 +1,55 @@
+<ul class="plg-rows">
+    {% for row in rows %}
+        {% with page=row.page %}
+            <li class="plg-content-row plg-manage-row">
+                {% if bulk %}
+                    <input type="checkbox" name="id" value="{{ page.pk }}" form="content-bulk" aria-label="选择 {{ page.get_admin_display_title }}">
+                {% endif %}
+                <div class="plg-row-content">
+                    <div class="plg-content-meta">
+                        <span class="plg-section-tag plg-tone-{{ page.section_slug }}">{{ page.section_title }}</span>
+                        <span>{{ page.get_verbose_name }}</span>
+                        {% if request.workbench.is_admin %}<span>{{ page.department }}</span>{% endif %}
+                    </div>
+                    <h3>
+                        {% if row.can_edit %}
+                            <a href="{% url 'workbench:content_edit' page.pk %}">{{ page.get_admin_display_title }}</a>
+                        {% else %}
+                            {{ page.get_admin_display_title }}
+                        {% endif %}
+                    </h3>
+                    <div class="plg-content-meta">
+                        {% if show_published_at %}
+                            {% firstof page.last_published_at page.first_published_at as published_at %}
+                            {% if published_at %}
+                                <time datetime="{{ published_at|date:'c' }}">发布于 {{ published_at|date:"Y-m-d H:i" }}</time>
+                            {% endif %}
+                        {% elif page.latest_revision_created_at %}
+                            <time datetime="{{ page.latest_revision_created_at|date:'c' }}">修改于 {{ page.latest_revision_created_at|date:"Y-m-d H:i" }}</time>
+                        {% endif %}
+                        <span class="plg-status{% if page.live %} plg-tone-guide{% elif page.expired %} plg-tone-events{% endif %}">{{ row.status }}</span>
+                        {% if page.has_draft and row.status != "草稿" %}<span class="plg-status plg-tone-events">有未发布修改</span>{% endif %}
+                        {% for slot in row.slots %}<span class="plg-status plg-tone-guide">{{ slot }}</span>{% endfor %}
+                    </div>
+                </div>
+                <div class="plg-row-actions">
+                    {% if row.can_edit %}
+                        <a href="{% url 'workbench:content_edit' page.pk %}">编辑</a>
+                        <a href="{% url 'workbench:content_preview' page.pk %}" target="_blank" rel="noopener">预览</a>
+                    {% endif %}
+                    {% if row.can_publish %}<a href="{% url 'workbench:content_edit' page.pk %}#publish">立即发布</a>{% endif %}
+                    {% if row.can_unpublish %}
+                        <a href="{% url 'workbench:content_unpublish' page.pk %}">撤下</a>
+                        <a href="{% url 'workbench:content_archive' page.pk %}">归档</a>
+                    {% endif %}
+                    {% if row.can_restore %}<a href="{% url 'workbench:content_restore' page.pk %}">恢复发布</a>{% endif %}
+                    {% if row.can_delete %}
+                        <a class="plg-danger-link" href="{% url 'workbench:content_delete' page.pk %}?next={{ request.get_full_path|urlencode:'' }}">永久删除</a>
+                    {% endif %}
+                </div>
+            </li>
+        {% endwith %}
+    {% empty %}
+        <li class="plg-empty">{{ empty_text }}</li>
+    {% endfor %}
+</ul>

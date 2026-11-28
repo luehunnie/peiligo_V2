@@ -58,7 +58,7 @@
 }
 
 .dot-sep {
-  color: #c4cdc7;
+  color: var(--dot-sep);
 }
 
 .article-lede {
@@ -401,6 +401,7 @@
   display: flex;
   align-items: center;
   gap: 13px;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 12px 14px;
@@ -417,7 +418,7 @@
 .file:hover {
   border-color: var(--teal);
   transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgb(25 31 28 / 0.06);
+  box-shadow: var(--card-shadow-hover);
   text-decoration: none;
 }
 
@@ -475,4 +476,18 @@
 .file:hover .file-arrow {
   color: var(--teal-deep);
   transform: translate(2px, -2px);
+}
+
+:root[data-theme="dark"] .art-cover img,
+:root[data-theme="dark"] .article-body img,
+:root[data-theme="dark"] .block-image img {
+  filter: brightness(0.88) contrast(1.03);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .art-cover img,
+  :root:not([data-theme="light"]) .article-body img,
+  :root:not([data-theme="light"]) .block-image img {
+    filter: brightness(0.88) contrast(1.03);
+  }
 }

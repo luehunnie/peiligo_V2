@@ -1,0 +1,6 @@
+{% load wagtailadmin_tags %}
+<li>
+    <a class="plg-nav-item" href="{% url route %}" aria-label="{{ label }}" title="{{ label }}"{% if current == route or route == active_section %} aria-current="page"{% endif %}>
+        {% icon name=icon_name %}<span class="plg-nav-label">{{ label }}</span>
+    </a>
+</li>

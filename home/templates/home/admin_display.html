@@ -1,0 +1,68 @@
+{% extends "workbench/base.html" %}
+
+{% block content %}
+    <div class="plg-card-grid plg-display-queues">
+        {% for label, entries in queues %}
+            <section class="plg-panel" aria-label="{{ label }}">
+                <div class="plg-panel-heading"><h2>{{ label }}</h2></div>
+                <ol class="plg-rows">
+                    {% for entry in entries %}
+                        <li class="plg-content-row plg-manage-row">
+                            <div class="plg-row-content">
+                                <h3><a href="{% url 'workbench:content_edit' entry.page_id %}">{{ entry.page.title }}</a></h3>
+                                <time class="plg-muted" datetime="{{ entry.joined_at|date:'c' }}">加入于 {{ entry.joined_at|date:"Y-m-d H:i" }}</time>
+                            </div>
+                            <form class="plg-row-actions" method="post" action="{% url 'home_display_admin_change' entry.pk %}">
+                                {% csrf_token %}
+                                {% if not forloop.first %}<button type="submit" name="action" value="up">上移</button>{% endif %}
+                                {% if not forloop.last %}<button type="submit" name="action" value="down">下移</button>{% endif %}
+                                <button type="submit" name="action" value="remove">下架</button>
+                            </form>
+                        </li>
+                    {% empty %}
+                        <li class="plg-empty">队列暂无内容。</li>
+                    {% endfor %}
+                </ol>
+            </section>
+        {% endfor %}
+    </div>
+
+    <section class="plg-panel" aria-labelledby="display-history">
+        <div class="plg-panel-heading"><h2 id="display-history">下架历史</h2></div>
+        <ul class="plg-rows">
+            {% for entry in history_page %}
+                <li class="plg-content-row plg-manage-row">
+                    <div class="plg-row-content">
+                        <div class="plg-content-meta">
+                            <span>{{ entry.get_slot_display }}</span>
+                            <span class="plg-status">{{ entry.history_reason }}</span>
+                            {% if entry.history_date %}
+                                <time datetime="{{ entry.history_date|date:'c' }}">下架于 {{ entry.history_date|date:"Y-m-d H:i" }}</time>
+                            {% endif %}
+                        </div>
+                        <h3>
+                            {% if entry.page_id %}
+                                <a href="{% url 'workbench:content_edit' entry.page_id %}">{{ entry.page.title }}</a>
+                            {% else %}
+                                {{ entry.title }}
+                            {% endif %}
+                        </h3>
+                        {% if entry.legacy %}
+                            <div class="plg-muted">{{ entry.legacy.source }} #{{ entry.legacy.id }}</div>
+                            {% if entry.legacy.external_url %}<div class="plg-muted">{{ entry.legacy.external_url }}</div>{% endif %}
+                        {% endif %}
+                    </div>
+                    {% if entry.can_restore %}
+                        <form class="plg-row-actions" method="post" action="{% url 'home_display_admin_change' entry.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" name="action" value="restore">恢复</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% empty %}
+                <li class="plg-empty">暂无下架记录。</li>
+            {% endfor %}
+        </ul>
+        {% include "workbench/pagination.html" with page_obj=history_page %}
+    </section>
+{% endblock %}

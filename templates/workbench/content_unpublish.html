@@ -1,0 +1,12 @@
+{% extends "workbench/base.html" %}
+
+{% block content %}
+    <form method="post" class="plg-panel plg-form plg-form-section">
+        {% csrf_token %}
+        <p>确认{{ label }}「{{ page.title }}」？公开页面和首页展示将停止显示，内容仍可恢复。</p>
+        <div class="plg-editor-actions">
+            <a href="{% url 'workbench:content_edit' page.pk %}">返回编辑</a>
+            <button class="plg-button" type="submit">确认{{ label }}</button>
+        </div>
+    </form>
+{% endblock %}

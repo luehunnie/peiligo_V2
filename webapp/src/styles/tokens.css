@@ -1,82 +1,310 @@
-/*
- * 设计 token（SPEC-001-F02）
- *
- * 唯一权威来源：v1 前端 `static/css/peiligo.css`（peiligo/main = 48fd5d6）
- * 的 :root 令牌，逐值照抄、名称不变；派生刻度（圆角/动效/断点）按 v1
- * 实际用法与 final-reference/design-system.md 冻结口径整理。
- * 对照表：docs/design-tokens.md；机器校验：src/tests/unit/tokens.test.ts。
- *
- * 规则（契约 3 / 契约 6）：
- *   - 不在本文件（及任何样式）另造色值；新增颜色 = 视觉等价破坏，STOP。
- *   - 无网络字体/第三方 origin；字栈为系统字（--font 逐字保留）。
- *   - 断点保持 v1 三档结构阈值，反向为移动优先 min-width：
- *       v1 @media (max-width: 600px) → @media (min-width: 601px)
- *       v1 @media (max-width: 760px) → @media (min-width: 761px)
- *       v1 @media (max-width: 980px) → @media (min-width: 981px)
- *     验收宽度映射：390（核心，移动档）/ 768（次要，平板档）/ 1440（桌面）。
- */
-
 :root {
-  /* ===== 颜色（v1 :root 原值，逐项照抄） ===== */
-  /* 品牌青（壳层锚点）：图标实心块 / 链接 / focus */
+  color-scheme: light dark;
   --teal: #2f7a6e;
   --teal-deep: #1d5a50;
   --teal-soft: #e8f1ee;
-  /* 唯一暖 CTA 色（hero 按钮/chip）；不做小字文字色 */
+  --teal-soft-hover: #d8e8e2;
+  --accent-solid: #1d5a50;
+  --accent-solid-hover: #2f7a6e;
   --yellow: #ffc940;
-  /* 五栏目 accent：纪事=coral 活动=amber 资料=blue 工具=violet 指南=teal。
-     亮 accent 禁止作小字文字色，小字一律用 *-deep 深字变体 */
+  --on-yellow: #191f1c;
   --coral: #e8590c;
   --amber: #e8960c;
   --blue: #3e7bc2;
   --violet: #7a5fc9;
-  /* 栏目浅调（tag 底 / 浅面板 / tile 底） */
   --coral-soft: #fdeee4;
+  --coral-soft-hover: #f9ddcc;
   --amber-soft: #fdf3e0;
+  --amber-soft-hover: #fae7c3;
   --blue-soft: #e9f0fa;
+  --blue-soft-hover: #d9e6f7;
   --violet-soft: #efecfa;
-  /* 中性 */
+  --violet-soft-hover: #e2dcf6;
   --ink: #191f1c;
-  --ink-2: #66716b;
+  --ink-2: #5d6963;
+  --on-solid: #fff;
+  --hero-ink: #fff;
+  --hero-sub: rgb(255 255 255 / 0.78);
+  --footer-ink: #fff;
+  --footer-note: rgb(255 255 255 / 0.72);
+  --footer-link: rgb(255 255 255 / 0.85);
   --line: #e7eae8;
+  --line-strong: #ced6d2;
   --bg: #ffffff;
-  /* 无障碍深字变体（亮 accent 的小字替代文字色，均 ≥4.5:1） */
+  --surface: #ffffff;
+  --surface-subtle: #f4f7f6;
+  --header-bg: rgb(255 255 255 / 0.88);
+  --footer-bg: #1d5a50;
+  --hero-panel-bg: #1d5a50;
+  --hero-chip-bg: var(--yellow);
+  --hero-chip-fg: var(--on-yellow);
+  --hero-chip-border: transparent;
+  --hero-cta-bg: var(--yellow);
+  --hero-cta-fg: var(--on-yellow);
+  --hero-art-bg: var(--teal-soft);
+  --hero-dot: rgb(255 255 255 / 0.48);
+  --hero-pattern: rgb(255 255 255 / 0.22);
+  --header-search-bg: var(--teal-soft);
+  --header-search-border: transparent;
+  --header-search-focus-bg: var(--surface);
+  --search-placeholder: var(--teal-deep);
+  --big-search-border: var(--teal);
+  --big-search-shadow: 0 0 0 4px rgb(47 122 110 / 0.1);
+  --primary-btn-shadow: 0 10px 22px rgb(29 90 80 / 0.26);
+  --dot-sep: #c4cdc7;
+  --mark-bg: rgb(255 201 64 / 0.45);
+  --card-shadow-hover:
+    0 8px 18px rgb(25 31 28 / 0.07), 0 22px 44px rgb(25 31 28 / 0.1);
+  --hero-shadow:
+    0 8px 22px rgb(29 90 80 / 0.14), 0 26px 54px rgb(29 90 80 / 0.16);
   --coral-deep: #a63a02;
   --amber-deep: #8a5803;
   --blue-deep: #2c5e94;
   --violet-deep: #5b3fa0;
-
-  /* ===== 字体（v1 逐字；系统字栈，无网络字体） ===== */
+  --cat-border: transparent;
+  --ico-jishi-bg: var(--coral);
+  --ico-jishi-fg: #fff;
+  --ico-jishi-border: transparent;
+  --ico-huodong-bg: var(--amber);
+  --ico-huodong-fg: #fff;
+  --ico-huodong-border: transparent;
+  --ico-ziliao-bg: var(--blue);
+  --ico-ziliao-fg: #fff;
+  --ico-ziliao-border: transparent;
+  --ico-gongju-bg: var(--violet);
+  --ico-gongju-fg: #fff;
+  --ico-gongju-border: transparent;
+  --ico-zhinan-bg: var(--teal);
+  --ico-zhinan-fg: #fff;
+  --ico-zhinan-border: transparent;
+  --poster-bg-teal: #e8f1ee;
+  --poster-bg-coral: #fdeee4;
+  --poster-bg-amber: #fdf3e0;
+  --poster-bg-blue: #e9f0fa;
+  --poster-bg-violet: #efecfa;
+  --poster-paper: #fff;
+  --poster-highlight: #fff;
+  --poster-teal-deep: #1d5a50;
+  --poster-teal: #2f7a6e;
+  --poster-yellow: #ffc940;
+  --poster-coral: #e8590c;
+  --poster-coral-deep: #c74a08;
+  --poster-blue: #3e7bc2;
+  --poster-violet: #7a5fc9;
+  --poster-violet-deep: #5b3fa0;
   --font:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans GB",
+    "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial,
     sans-serif;
-
-  /* ===== 版心 ===== */
-  /* v1 .wrap：max-width 1160px；左右内距 20px（见 base.css，非 final-reference 的 24px） */
   --wrap: 1160px;
+  --radius-hero: 24px;
+  --radius-card: 18px;
+  --radius-panel: 14px;
+  --radius-small: 12px;
+  --radius-icon: 13px;
+  --radius-pill: 999px;
+  --motion-fast: 0.15s;
+  --motion-base: 0.18s;
+  --motion-card: 0.2s;
+  --motion-media: 0.25s;
+  --bp-sm: 601px;
+  --bp-md: 761px;
+  --bp-lg: 981px;
+}
 
-  /* ===== 圆角刻度（v1 冻结口径：24 / 18 / 12–14 / 13 / 999） =====
-     「12–14px」档的两个锚点值均设 token（v1 中 12px 用于分页/代码块/
-     资源图标块等，14px 用于小卡/资源行）。刻度外的 v1 一次性圆角
-     （2/10/16px）不设 token，由后续组件票在使用处按 v1 逐字转写。 */
-  --radius-hero: 24px; /* hero 大板 */
-  --radius-card: 18px; /* 大卡（快讯/资源卡/封面） */
-  --radius-panel: 14px; /* 小卡/信息卡/资源行 */
-  --radius-small: 12px; /* 分页块/代码块/资源图标块/错误条 */
-  --radius-icon: 13px; /* 42px 栏目图标方块 */
-  --radius-pill: 999px; /* 按钮/chip/搜索胶囊 */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 
-  /* ===== 动效刻度（v1 实际使用值：0.15 / 0.18 / 0.2 / 0.25s，全部 ease；
-     design-system.md 纪律：150–250ms，hover 上浮 2–4px，禁长动效） ===== */
-  --motion-fast: 0.15s; /* skip-link、页头搜索 */
-  --motion-base: 0.18s; /* 默认过渡（链接色/描边/上浮） */
-  --motion-card: 0.2s; /* 卡片 hover（transform/阴影） */
-  --motion-media: 0.25s; /* 媒体缩放（图/插画 1.02） */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --teal: #348d7d;
+  --teal-deep: #62b8a7;
+  --teal-soft: rgb(56 158 139 / 0.11);
+  --teal-soft-hover: rgb(56 158 139 / 0.17);
+  --accent-solid: #236b5e;
+  --accent-solid-hover: #2c7f70;
+  --yellow: #c7a24b;
+  --on-yellow: #121716;
+  --coral: #d47348;
+  --amber: #cf9638;
+  --blue: #518ac9;
+  --violet: #8973c9;
+  --coral-soft: rgb(224 108 56 / 0.11);
+  --coral-soft-hover: rgb(224 108 56 / 0.17);
+  --amber-soft: rgb(218 152 46 / 0.1);
+  --amber-soft-hover: rgb(218 152 46 / 0.16);
+  --blue-soft: rgb(78 138 206 / 0.12);
+  --blue-soft-hover: rgb(78 138 206 / 0.18);
+  --violet-soft: rgb(138 114 210 / 0.12);
+  --violet-soft-hover: rgb(138 114 210 / 0.18);
+  --ink: #d4ddd9;
+  --ink-2: #8a9b95;
+  --on-solid: #e2ece8;
+  --hero-ink: #dde6e2;
+  --hero-sub: rgb(221 230 226 / 0.72);
+  --footer-ink: #cfd8d4;
+  --footer-note: rgb(207 216 212 / 0.72);
+  --footer-link: rgb(212 222 218 / 0.88);
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --bg: #101415;
+  --surface: #171c1e;
+  --surface-subtle: #1e2426;
+  --header-bg: rgb(16 20 21 / 0.88);
+  --footer-bg: #14191b;
+  --hero-panel-bg: #132c28;
+  --hero-chip-bg: rgb(208 169 78 / 0.18);
+  --hero-chip-fg: #dec079;
+  --hero-chip-border: rgb(222 192 121 / 0.26);
+  --hero-cta-bg: #c49f4c;
+  --hero-cta-fg: #121716;
+  --hero-art-bg: #152522;
+  --hero-dot: rgb(221 230 226 / 0.42);
+  --hero-pattern: rgb(221 230 226 / 0.14);
+  --header-search-bg: var(--surface);
+  --header-search-border: var(--line);
+  --header-search-focus-bg: var(--surface-subtle);
+  --search-placeholder: var(--ink-2);
+  --big-search-border: rgb(88 182 165 / 0.34);
+  --big-search-shadow: 0 0 0 4px rgb(56 158 139 / 0.1);
+  --primary-btn-shadow: 0 10px 22px rgb(0 0 0 / 0.38);
+  --dot-sep: rgb(212 221 217 / 0.26);
+  --mark-bg: rgb(208 169 78 / 0.24);
+  --card-shadow-hover:
+    0 10px 24px rgb(0 0 0 / 0.42), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --hero-shadow:
+    0 12px 28px rgb(0 0 0 / 0.42), 0 0 0 1px rgb(98 184 167 / 0.12);
+  --coral-deep: #df9a76;
+  --amber-deep: #d8b674;
+  --blue-deep: #8ab4e0;
+  --violet-deep: #b3a0e0;
+  --cat-border: rgb(255 255 255 / 0.06);
+  --ico-jishi-bg: rgb(224 108 56 / 0.18);
+  --ico-jishi-fg: #e09872;
+  --ico-jishi-border: rgb(230 132 88 / 0.28);
+  --ico-huodong-bg: rgb(218 152 46 / 0.17);
+  --ico-huodong-fg: #dab46c;
+  --ico-huodong-border: rgb(224 174 86 / 0.28);
+  --ico-ziliao-bg: rgb(78 138 206 / 0.18);
+  --ico-ziliao-fg: #8bb6e2;
+  --ico-ziliao-border: rgb(112 162 218 / 0.28);
+  --ico-gongju-bg: rgb(138 114 210 / 0.18);
+  --ico-gongju-fg: #b2a0e0;
+  --ico-gongju-border: rgb(162 142 222 / 0.28);
+  --ico-zhinan-bg: rgb(56 158 139 / 0.18);
+  --ico-zhinan-fg: #6bc0af;
+  --ico-zhinan-border: rgb(88 182 165 / 0.28);
+  --poster-bg-teal: #152522;
+  --poster-bg-coral: #241b18;
+  --poster-bg-amber: #231f17;
+  --poster-bg-blue: #18212d;
+  --poster-bg-violet: #1e1b29;
+  --poster-paper: #1c2524;
+  --poster-highlight: #cfdcd7;
+  --poster-teal-deep: #2f7064;
+  --poster-teal: #398879;
+  --poster-yellow: #b89445;
+  --poster-coral: #ad5734;
+  --poster-coral-deep: #874124;
+  --poster-blue: #4474ad;
+  --poster-violet: #6855a3;
+  --poster-violet-deep: #4d3d7d;
+}
 
-  /* ===== 断点常量（声明性文档；media query 无法使用变量，
-     使用处按上表写 min-width 字面值，与本表一致） ===== */
-  --bp-sm: 601px; /* v1 max-width: 600px 反转（小手机档结束） */
-  --bp-md: 761px; /* v1 max-width: 760px 反转（移动档结束） */
-  --bp-lg: 981px; /* v1 max-width: 980px 反转（平板档结束） */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --teal: #348d7d;
+    --teal-deep: #62b8a7;
+    --teal-soft: rgb(56 158 139 / 0.11);
+    --teal-soft-hover: rgb(56 158 139 / 0.17);
+    --accent-solid: #236b5e;
+    --accent-solid-hover: #2c7f70;
+    --yellow: #c7a24b;
+    --on-yellow: #121716;
+    --coral: #d47348;
+    --amber: #cf9638;
+    --blue: #518ac9;
+    --violet: #8973c9;
+    --coral-soft: rgb(224 108 56 / 0.11);
+    --coral-soft-hover: rgb(224 108 56 / 0.17);
+    --amber-soft: rgb(218 152 46 / 0.1);
+    --amber-soft-hover: rgb(218 152 46 / 0.16);
+    --blue-soft: rgb(78 138 206 / 0.12);
+    --blue-soft-hover: rgb(78 138 206 / 0.18);
+    --violet-soft: rgb(138 114 210 / 0.12);
+    --violet-soft-hover: rgb(138 114 210 / 0.18);
+    --ink: #d4ddd9;
+    --ink-2: #8a9b95;
+    --on-solid: #e2ece8;
+    --hero-ink: #dde6e2;
+    --hero-sub: rgb(221 230 226 / 0.72);
+    --footer-ink: #cfd8d4;
+    --footer-note: rgb(207 216 212 / 0.72);
+    --footer-link: rgb(212 222 218 / 0.88);
+    --line: rgb(255 255 255 / 0.08);
+    --line-strong: rgb(255 255 255 / 0.14);
+    --bg: #101415;
+    --surface: #171c1e;
+    --surface-subtle: #1e2426;
+    --header-bg: rgb(16 20 21 / 0.88);
+    --footer-bg: #14191b;
+    --hero-panel-bg: #132c28;
+    --hero-chip-bg: rgb(208 169 78 / 0.18);
+    --hero-chip-fg: #dec079;
+    --hero-chip-border: rgb(222 192 121 / 0.26);
+    --hero-cta-bg: #c49f4c;
+    --hero-cta-fg: #121716;
+    --hero-art-bg: #152522;
+    --hero-dot: rgb(221 230 226 / 0.42);
+    --hero-pattern: rgb(221 230 226 / 0.14);
+    --header-search-bg: var(--surface);
+    --header-search-border: var(--line);
+    --header-search-focus-bg: var(--surface-subtle);
+    --search-placeholder: var(--ink-2);
+    --big-search-border: rgb(88 182 165 / 0.34);
+    --big-search-shadow: 0 0 0 4px rgb(56 158 139 / 0.1);
+    --primary-btn-shadow: 0 10px 22px rgb(0 0 0 / 0.38);
+    --dot-sep: rgb(212 221 217 / 0.26);
+    --mark-bg: rgb(208 169 78 / 0.24);
+    --card-shadow-hover:
+      0 10px 24px rgb(0 0 0 / 0.42), 0 0 0 1px rgb(255 255 255 / 0.06);
+    --hero-shadow:
+      0 12px 28px rgb(0 0 0 / 0.42), 0 0 0 1px rgb(98 184 167 / 0.12);
+    --coral-deep: #df9a76;
+    --amber-deep: #d8b674;
+    --blue-deep: #8ab4e0;
+    --violet-deep: #b3a0e0;
+    --cat-border: rgb(255 255 255 / 0.06);
+    --ico-jishi-bg: rgb(224 108 56 / 0.18);
+    --ico-jishi-fg: #e09872;
+    --ico-jishi-border: rgb(230 132 88 / 0.28);
+    --ico-huodong-bg: rgb(218 152 46 / 0.17);
+    --ico-huodong-fg: #dab46c;
+    --ico-huodong-border: rgb(224 174 86 / 0.28);
+    --ico-ziliao-bg: rgb(78 138 206 / 0.18);
+    --ico-ziliao-fg: #8bb6e2;
+    --ico-ziliao-border: rgb(112 162 218 / 0.28);
+    --ico-gongju-bg: rgb(138 114 210 / 0.18);
+    --ico-gongju-fg: #b2a0e0;
+    --ico-gongju-border: rgb(162 142 222 / 0.28);
+    --ico-zhinan-bg: rgb(56 158 139 / 0.18);
+    --ico-zhinan-fg: #6bc0af;
+    --ico-zhinan-border: rgb(88 182 165 / 0.28);
+    --poster-bg-teal: #152522;
+    --poster-bg-coral: #241b18;
+    --poster-bg-amber: #231f17;
+    --poster-bg-blue: #18212d;
+    --poster-bg-violet: #1e1b29;
+    --poster-paper: #1c2524;
+    --poster-highlight: #cfdcd7;
+    --poster-teal-deep: #2f7064;
+    --poster-teal: #398879;
+    --poster-yellow: #b89445;
+    --poster-coral: #ad5734;
+    --poster-coral-deep: #874124;
+    --poster-blue: #4474ad;
+    --poster-violet: #6855a3;
+    --poster-violet-deep: #4d3d7d;
+  }
 }

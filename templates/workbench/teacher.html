@@ -1,0 +1,27 @@
+{% extends "workbench/base.html" %}
+{% load wagtailadmin_tags %}
+
+{% block page_actions %}
+    <a class="plg-button" href="{% url 'workbench:publish' %}">{% icon name="plus" %} 新建内容</a>
+{% endblock %}
+
+{% block content %}
+    <div class="plg-teacher-overview">
+        <div>
+            <span class="plg-muted">所属部门</span>
+            <h2>{{ request.workbench.department.name }}</h2>
+        </div>
+        <dl class="plg-draft-count">
+            <dt><a href="{% url 'workbench:drafts' %}">草稿箱</a></dt>
+            <dd>{{ draft_count }}</dd>
+        </dl>
+    </div>
+
+    <section class="plg-panel" aria-labelledby="department-title">
+        <div class="plg-panel-heading">
+            <h2 id="department-title">本部门最近修改</h2>
+            <a href="{% url 'workbench:department_content' %}">查看本部门内容</a>
+        </div>
+        {% include "workbench/content_rows.html" %}
+    </section>
+{% endblock %}

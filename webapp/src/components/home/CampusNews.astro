@@ -20,14 +20,11 @@ interface Props {
 const { items, sections, archiveHref } = Astro.props;
 ---
 
-<section
-  class:list={["news", { "news-archive-only": items.length === 0 }]}
-  aria-labelledby="news-title"
->
+<section class="news" aria-labelledby="news-title">
   <div class="sec-head">
     <h2 id="news-title">校园快讯</h2>
     {archiveHref && (
-      <a href={archiveHref}>查看归档 <span aria-hidden="true">›</span></a>
+      <a href={archiveHref}>纪事归档 <span aria-hidden="true">›</span></a>
     )}
   </div>
   <div class="news-rail">
@@ -156,7 +153,7 @@ const { items, sections, archiveHref } = Astro.props;
   .news-card {
     display: flex;
     flex-direction: column;
-    background: var(--bg);
+    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 18px;
     overflow: hidden;
@@ -167,9 +164,7 @@ const { items, sections, archiveHref } = Astro.props;
 
   .news-card:hover {
     transform: translateY(-4px);
-    box-shadow:
-      0 8px 18px rgb(25 31 28 / 0.07),
-      0 22px 44px rgb(25 31 28 / 0.1);
+    box-shadow: var(--card-shadow-hover);
     text-decoration: none;
   }
 
@@ -192,6 +187,16 @@ const { items, sections, archiveHref } = Astro.props;
     height: 100%;
     object-fit: cover;
     transition: transform 0.25s ease;
+  }
+
+  :global(:root[data-theme="dark"]) .news-img {
+    filter: brightness(0.88) contrast(1.03);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .news-img {
+      filter: brightness(0.88) contrast(1.03);
+    }
   }
 
   .news-card:hover .news-art :global(svg),
@@ -264,10 +269,6 @@ const { items, sections, archiveHref } = Astro.props;
       margin-top: 4px;
     }
 
-    .news-rail:empty {
-      display: none;
-    }
-
     .news-card {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 18px;
@@ -329,10 +330,6 @@ const { items, sections, archiveHref } = Astro.props;
        时自然回落三等分网格，仍为合法构图） */
     .news {
       padding-top: 52px;
-    }
-
-    .news-archive-only {
-      display: none;
     }
 
     .news-rail {

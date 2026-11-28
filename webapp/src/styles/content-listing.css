@@ -82,6 +82,7 @@
 @media (max-width: 760px) {
   .results {
     margin-top: 16px;
+    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
   }
@@ -163,9 +164,9 @@ a.pg:hover {
 }
 
 .pg.on {
-  background: var(--teal-deep);
-  border-color: var(--teal-deep);
-  color: #fff;
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+  color: var(--on-solid);
 }
 
 .pg-gap {
@@ -243,17 +244,21 @@ a.pg:hover {
   margin: 18px auto 0;
   padding: 6px 6px 6px 14px;
   background: var(--teal-soft);
-  border: 2px solid var(--teal);
+  border: 2px solid var(--big-search-border);
   border-radius: 999px;
-  box-shadow: 0 0 0 4px rgb(47 122 110 / 0.1);
-  transition: background var(--motion-fast) ease;
+  box-shadow: var(--big-search-shadow);
+  transition:
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
 }
 
 /* F09（WCAG 2.2 AA 2.4.7 焦点可见）：v1 恒态描边无聚焦态变化，键盘聚焦
    搜索框无可见指示。复用页头小搜索的既定聚焦语言（teal-soft → 白底，
    2px teal 描边对白底 5.1:1 承担指示）；非聚焦像素逐像素不变。 */
 .big-search:focus-within {
-  background: var(--bg);
+  background: var(--surface);
+  border-color: var(--teal);
 }
 
 @media (min-width: 601px) {
@@ -287,15 +292,15 @@ a.pg:hover {
   /* F09 偏差（AA 文本 ≥4.5:1）：v1 --ink-2 对 teal-soft 底 4.41:1（临界
      不足），改用同族深字 token --teal-deep → 6.94:1（页头小搜索的 G3
      同源修正一致，弱化层级保留，无新增色值） */
-  color: var(--teal-deep);
+  color: var(--search-placeholder);
 }
 
 .big-search button {
   flex: none;
   min-height: 44px;
   padding: 0 16px;
-  background: var(--teal-deep);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--on-solid);
   font: inherit;
   font-size: 14.5px;
   font-weight: 700;
@@ -311,7 +316,7 @@ a.pg:hover {
 }
 
 .big-search button:hover {
-  background: var(--teal);
+  background: var(--accent-solid-hover);
 }
 
 @media (max-width: 760px) {

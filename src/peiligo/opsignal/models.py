@@ -1,6 +1,6 @@
 """F-13：心跳表——各后台作业的最近一次运行结果（DB 可查，不依赖日志留存）。
 
-记录方：backup_run / publish_scheduler（及其 --once）在完成或失败时调用
+记录方：backup_run / expire_pages 在完成或失败时调用
 :meth:`OpsHeartbeat.record`；记录失败只打日志，绝不影响作业本身。
 读取方：ops_report 快照命令。
 """

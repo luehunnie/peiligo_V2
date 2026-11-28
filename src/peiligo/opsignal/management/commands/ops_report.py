@@ -12,7 +12,7 @@
 - backup_freshness   最新备份集距今 >12h＝WARN、>24h＝CRIT、无任何
                      备份集＝CRIT；SECONDARY_BACKUP_DIR 未配置＝WARN
                      （显式不静默），已配置但为空＝CRIT，时限同上。
-- publish_scheduled  最近心跳：无记录＝CRIT（从未跑过）；距今 >15 分钟
+- expire_pages       最近心跳：无记录＝CRIT（从未跑过）；距今 >15 分钟
                      ＝WARN、>2 小时＝CRIT；最近一次 ok=False＝CRIT。
 - login_anomalies    复用 F-05 axes 轴：近 24h 失败次数与锁定次数
                      （仅提示，不判 CRIT——业务异常而非服务故障）。
@@ -44,8 +44,8 @@ DISK_WARN_PCT = 20
 DISK_CRIT_PCT = 10
 BACKUP_WARN = timedelta(hours=12)
 BACKUP_CRIT = timedelta(hours=24)
-PUB_WARN = timedelta(minutes=15)
-PUB_CRIT = timedelta(hours=2)
+EXPIRY_WARN = timedelta(minutes=15)
+EXPIRY_CRIT = timedelta(hours=2)
 LOGIN_WINDOW = timedelta(hours=24)
 
 
@@ -120,15 +120,15 @@ def _backup_check():
     }
 
 
-def _publish_check():
-    hb = OpsHeartbeat.objects.filter(kind="publish_scheduled").first()
+def _expiry_check():
+    hb = OpsHeartbeat.objects.filter(kind="expire_pages").first()
     if hb is None:
         return "crit", {"note": "从未运行（无心跳记录）"}
     age = timezone.now() - hb.updated_at
     level = "ok"
-    if age > PUB_CRIT:
+    if age > EXPIRY_CRIT:
         level = "crit"
-    elif age > PUB_WARN:
+    elif age > EXPIRY_WARN:
         level = "warn"
     if not hb.ok:
         level = "crit"
@@ -228,7 +228,7 @@ class Command(BaseCommand):
             ("disk", _disk_check),
             ("backup_freshness", _backup_check),
             ("backup_heartbeat", _backup_heartbeat_check),
-            ("publish_scheduled", _publish_check),
+            ("expire_pages", _expiry_check),
             ("login_anomalies", _login_check),
             ("app_errors", _app_errors_check),
         ):

@@ -1,0 +1,75 @@
+{% extends "workbench/base.html" %}
+
+{% block content %}
+    {% if statistic %}
+        <dl class="plg-statistics plg-section-statistic">
+            {% include "workbench/statistic.html" with card=statistic %}
+        </dl>
+    {% endif %}
+    <section class="plg-panel" aria-label="{{ page_title }}列表">
+        {% if filters %}
+            <form class="plg-list-filters plg-panel-heading" role="search" aria-label="筛选{{ page_title }}">
+                <label class="plg-filter-title">
+                    标题
+                    <input type="search" name="q" value="{{ filters.query }}" placeholder="按标题查找">
+                </label>
+                {% if sections %}
+                    <label>
+                        板块
+                        <select name="section">
+                            <option value="">全部板块</option>
+                            {% for section in sections %}
+                                <option value="{{ section.slug }}"{% if section.slug == section_slug %} selected{% endif %}>{{ section.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+                {% if types %}
+                    <label>
+                        内容类型
+                        <select name="type">
+                            <option value="">全部类型</option>
+                            {% for value, label in types %}
+                                <option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+                <label>
+                    状态
+                    <select name="status">
+                        <option value="">全部状态</option>
+                        {% for value, label in filters.status_choices %}
+                            <option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button class="plg-button" type="submit">筛选</button>
+                {% if filters.query or filters.status or section_slug or kind %}
+                    <a href="{{ request.path }}">重置</a>
+                {% endif %}
+            </form>
+        {% endif %}
+        {% if bulk and rows %}
+            <form id="content-bulk" class="plg-panel-heading plg-bulk-bar" action="{% url 'workbench:content_bulk' %}" aria-label="批量操作">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <label class="w-sr-only" for="bulk-action">批量操作</label>
+                <select id="bulk-action" name="action" required>
+                    <option value="">选择批量操作</option>
+                    <option value="publish">批量发布</option>
+                    <option value="unpublish">批量撤下</option>
+                    <option value="archive">批量归档</option>
+                    <option value="delete">批量删除</option>
+                </select>
+                <button class="plg-button plg-button-secondary" type="submit">继续</button>
+                <span class="plg-muted">{{ page_obj.paginator.count }} 篇内容</span>
+            </form>
+        {% elif search_query %}
+            <div class="plg-panel-heading">
+                <p class="plg-result-count">“{{ search_query }}”的结果 · {{ page_obj.paginator.count }} 篇</p>
+            </div>
+        {% endif %}
+        {% include "workbench/content_rows.html" %}
+        {% include "workbench/pagination.html" %}
+    </section>
+{% endblock %}

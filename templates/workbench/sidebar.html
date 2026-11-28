@@ -1,0 +1,56 @@
+{% load static wagtailadmin_tags %}
+{% with current=request.resolver_match.view_name %}
+    <aside class="plg-sidebar" aria-label="工作台侧栏">
+        <div class="plg-sidebar-head">
+            <a class="plg-brand" href="{% url 'workbench:home' %}" aria-label="Peiligo 工作台">
+                <span class="plg-brand__emblem" aria-hidden="true">
+                    <img class="plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" width="34" height="28" alt="">
+                    <img class="plg-logo-img--dark" src="{% static 'img/peiligo-admin-logo-dark.svg' %}" width="34" height="28" alt="">
+                </span>
+                <span class="plg-nav-label plg-brand__wordmark">Peiligo<span class="plg-brand__dot">.</span></span>
+            </a>
+            <button type="button" class="plg-icon-button plg-sidebar-toggle" aria-expanded="true" aria-controls="plg-nav" aria-label="折叠侧栏" title="折叠侧栏">
+                <svg class="plg-toggle-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2.75" y="3.5" width="14.5" height="13" rx="2.5"/>
+                    <path d="M7.5 3.5v13"/>
+                    <path class="plg-toggle-chevron" d="M12.75 8.25 10.75 10l2 1.75"/>
+                </svg>
+            </button>
+        </div>
+        <nav id="plg-nav" aria-label="工作台导航">
+            <ul class="plg-nav-list">
+                {% if request.workbench.is_admin %}
+                    {% include "workbench/nav_item.html" with route="workbench:administrator" label="工作台" icon_name="home" %}
+                {% else %}
+                    {% include "workbench/nav_item.html" with route="workbench:teacher" label="工作台" icon_name="home" %}
+                {% endif %}
+                {% include "workbench/nav_item.html" with route="workbench:publish" label="内容发布" icon_name="edit" %}
+                {% if not request.workbench.is_admin %}
+                    {% include "workbench/nav_item.html" with route="workbench:department_content" label="本部门内容" icon_name="folder" %}
+                {% endif %}
+                {% include "workbench/nav_item.html" with route="workbench:drafts" label="草稿箱" icon_name="doc-empty" %}
+            </ul>
+            <ul class="plg-nav-list">
+                {% if request.workbench.is_admin %}
+                    {% include "workbench/nav_item.html" with route="workbench:content" label="内容管理" icon_name="list-ul" %}
+                    {% include "workbench/nav_item.html" with route="home_display_admin" label="首页运营" icon_name="desktop" %}
+                {% endif %}
+                {% include "workbench/nav_item.html" with route="workbench:media" label="媒体资源" icon_name="image" %}
+                {% if request.workbench.is_admin %}
+                    {% include "workbench/nav_item.html" with route="workbench:users" label="用户与权限" icon_name="group" %}
+                    {% include "workbench/nav_item.html" with route="workbench:system" label="系统与审计" icon_name="history" %}
+                {% else %}
+                    {% include "workbench/nav_item.html" with route="workbench:account" label="账号设置" icon_name="cog" %}
+                {% endif %}
+            </ul>
+        </nav>
+        <div class="plg-sidebar-footer">
+            <form method="post" action="{% url 'wagtailadmin_logout' %}">
+                {% csrf_token %}
+                <button class="plg-nav-item plg-nav-logout" type="submit" aria-label="退出登录" title="退出登录">
+                    {% icon name="logout" %}<span class="plg-nav-label">退出登录</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+{% endwith %}

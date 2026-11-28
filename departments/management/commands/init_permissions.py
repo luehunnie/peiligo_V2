@@ -5,11 +5,11 @@
 
 - 总管理员组：根级 GPP(add/change/publish)＋全量 Django 模型权限（含
   ``bulk_delete_page``——非叶/批量删除需要）＋GCP@根集合
-  （add/change_collection、add/change_image——集合治理只认 GCP 记录，
+  （集合管理及图片、文档权限——集合治理只认 GCP 记录，
   堆 Django 权限不生效，A4.2 PoC 发现 3）；
 - 部门组（每部门一个 ``dept-<slug>``）：GPP(add/change/publish)@本部门
   各容器节点＋Django 权限恰一枚 ``wagtailadmin.access_admin``＋
-  GCP(add/change_image)@本部门集合（无则按部门名在根集合下建）；
+  图片、文档 GCP(add/change/choose)@本部门集合（无则按部门名在根集合下建）；
 - 技术维护组：零权限占位（矩阵 §3.2 R3 不入任何 Wagtail 组——加入
   本组不获得任何 CMS 权限，含后台入口）。
 
@@ -57,6 +57,7 @@ from departments.permissions import (
     PAGE_PERMISSION_TYPES,
     ROOT_COLLECTION_CODENAMES,
     TECH_GROUP_NAME,
+    department_media_collections,
     dept_group_name,
 )
 
@@ -146,7 +147,8 @@ class Command(BaseCommand):
         return group
 
     def _ensure_department_collection(self, department) -> Collection:
-        """本部门集合（§3.2 O6：每部门一个；无则按部门名挂根集合下）。"""
+        if collection := department_media_collections(department).first():
+            return collection
         root_collection = Collection.get_first_root_node()
         existing = root_collection.get_children().filter(name=department.name).first()
         if existing is not None:

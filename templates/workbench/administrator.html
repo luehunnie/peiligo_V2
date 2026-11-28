@@ -1,0 +1,24 @@
+{% extends "workbench/base.html" %}
+{% load wagtailadmin_tags %}
+
+{% block content %}
+    <dl class="plg-card-grid plg-statistics" aria-label="站点统计">
+        {% for card in summary_cards %}
+            {% include "workbench/statistic.html" %}
+        {% endfor %}
+    </dl>
+    <section class="plg-panel plg-site-summary">
+        <h2 id="header-title">站点概览</h2>
+        {% component site_summary %}
+    </section>
+    <section class="plg-operations" aria-labelledby="operations-title">
+        <h2 id="operations-title">管理入口</h2>
+        <div class="plg-card-grid">
+            {% include "workbench/link_card.html" with label="内容管理" description="检索与管理全站内容" icon_name="list-ul" route="workbench:content" tone="materials" %}
+            {% include "workbench/link_card.html" with label="首页运营" description="管理轮播图与校园快讯" icon_name="desktop" route="home_display_admin" tone="chronicle" %}
+            {% include "workbench/link_card.html" with label="媒体资源" description="管理图片与文档" icon_name="image" route="workbench:media" tone="materials" %}
+            {% include "workbench/link_card.html" with label="用户与权限" description="管理账号与部门授权" icon_name="group" route="workbench:users" tone="software" %}
+            {% include "workbench/link_card.html" with label="系统与审计" description="查看站点与治理记录" icon_name="history" route="workbench:system" tone="guide" %}
+        </div>
+    </section>
+{% endblock %}

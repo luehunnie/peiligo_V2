@@ -1,0 +1,6 @@
+{% load wagtailadmin_tags %}
+<a class="plg-panel plg-link-card" href="{% url route %}">
+    <span class="plg-card-icon{% if tone %} plg-tone-{{ tone }}{% endif %}">{% icon name=icon_name %}</span>
+    <span><strong>{{ label }}</strong><small>{{ description }}</small></span>
+    {% icon name="arrow-right" classname="plg-link-arrow" %}
+</a>

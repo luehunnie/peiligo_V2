@@ -1,0 +1,18 @@
+{% extends "workbench/base.html" %}
+{% load wagtailadmin_tags %}
+
+{% block page_actions %}
+    <a href="{% url 'workbench:media_list' kind %}">{% icon name="arrow-left" %} 返回媒体资源</a>
+{% endblock %}
+
+{% block content %}
+    <form method="post" enctype="multipart/form-data" class="plg-panel plg-form-section plg-form" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <p class="plg-muted">集合 · {{ asset.collection.name }}</p>
+        {% for field in form %}
+            {% formattedfield field=field %}
+        {% endfor %}
+        <button class="plg-button" type="submit">保存</button>
+    </form>
+{% endblock %}

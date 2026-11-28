@@ -19,6 +19,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from django.conf import global_settings
 
 # M1: src/ layout — PROJECT_DIR = src/peiligo, BASE_DIR = repo root.
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -76,7 +77,7 @@ INSTALLED_APPS = [
     # Redis 依赖），非第二套认证系统（仅前置的失败计数后端＋中间件，
     # ModelBackend 仍为唯一凭据校验者）。app 置尾，迁移随 axes app 走。
     "axes",
-    # F-07：应用日志微 app（信号接收器＋publish_scheduled 结果包装命令），
+    # F-07：应用日志微 app（信号接收器＋页面到期命令），
     # 零模型零迁移。
     "peiligo.applog",
     # F-08B（R-05 方案 B）：用户/组治理 DB 级审计——复用 Wagtail 官方
@@ -102,6 +103,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # F-05R（SB §2.4 ③）：已登录且密码未设定 → 服务端路由级强制改密。
     "peiligo.passwordgate.middleware.PasswordChangeGateMiddleware",
+    "peiligo.workbench.middleware.WorkbenchAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
@@ -271,6 +273,15 @@ STATIC_URL = "/static/"
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT") or (BASE_DIR / "media")
 MEDIA_URL = "/media/"
 
+PEILIGO_ACCESS_LOG_PATH = os.environ.get("PEILIGO_ACCESS_LOG_PATH")
+CACHES = {
+    **global_settings.CACHES,
+    "workbench_metrics": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": BASE_DIR / ".artifacts" / "workbench-metrics-cache",
+    },
+}
+
 # Default storage settings
 # See https://docs.djangoproject.com/en/5.2/ref/settings/#std-setting-STORAGES
 STORAGES = {
@@ -325,6 +336,7 @@ WAGTAILSEARCH_BACKENDS = {
 # 终审 L-1：生产经环境外置（production.py env_required，与部署域名同源
 # 配置）；此处的哑值仅供本地/测试 settings 导入面使用。
 WAGTAILADMIN_BASE_URL = "http://example.com"
+WAGTAILADMIN_USER_LOGIN_FORM = "peiligo.workbench.forms.WorkbenchLoginForm"
 
 # Allowed file extensions for documents in the document library.
 # This can be omitted to allow all files, but note that this may present a security risk

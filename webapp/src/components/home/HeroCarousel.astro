@@ -5,7 +5,7 @@
 // 全部条目（无 JS 时按文档流自然可达），条目可见性与控件由
 // public/carousel.js 渐进增强（脚本在 index.astro 页面级引入）。语义上
 // 本区块标题为 h2——全页恒一个 h1（index.astro 的 visually-hidden 标题）。
-import { sectionShort, sectionTone } from "../../lib/sections";
+import { sectionShort } from "../../lib/sections";
 import type { Home } from "../../schemas/api-schema";
 import SectionIcon from "../content/SectionIcon.astro";
 
@@ -15,12 +15,6 @@ interface Props {
 }
 
 const { items } = Astro.props;
-
-/** hero chip：v1 `section_slug|section_short|default:"推荐"`（未识别 slug
-    回落原 slug，仅空值回落中性「推荐」）。 */
-function heroChip(sectionSlug: string | null): string {
-  return sectionShort(sectionSlug ?? "") || "推荐";
-}
 ---
 
 <section class="hero" data-carousel aria-label="主打推荐">
@@ -28,13 +22,13 @@ function heroChip(sectionSlug: string | null): string {
     <div class="hero-slide" data-carousel-item>
       <a class="hero-card" href={item.href}>
         <div class="hero-panel">
-          <span class="hero-chip">{heroChip(item.section_slug)}</span>
+          <span class="hero-chip">{sectionShort(item.section_slug)}</span>
           <h2 class="hero-title">{item.title}</h2>
           {item.summary && <p class="hero-sub">{item.summary}</p>}
           <span class="hero-cta">查看全文<span aria-hidden="true"></span></span>
         </div>
         <div class="hero-art" aria-hidden="true">
-          {!item.cover && item.section_slug && sectionTone(item.section_slug) && (
+          {!item.cover && (
             <div class="hero-icon"><SectionIcon slug={item.section_slug} /></div>
           )}
           {item.cover ? (
@@ -52,31 +46,31 @@ function heroChip(sectionSlug: string | null): string {
               preserveAspectRatio="xMidYMid slice"
               focusable="false"
             >
-              <rect width="720" height="620" fill="#e8f1ee" />
-              <circle cx="565" cy="150" r="86" fill="#ffc940" />
+              <rect width="720" height="620" class="p-bg-teal" />
+              <circle cx="565" cy="150" r="86" class="p-yellow" />
               <circle
                 cx="565"
                 cy="150"
                 r="118"
                 fill="none"
-                stroke="#e8590c"
+                class="p-stroke-coral"
                 stroke-width="7"
                 opacity=".55"
               />
               <path
                 d="M60 620V330c0-150 105-235 195-235s195 85 195 235v290z"
-                fill="#1d5a50"
+                class="p-teal-deep"
               />
               <path
                 d="M225 620V470c0-45 13-72 30-72s30 27 30 72v150z"
-                fill="#e8f1ee"
+                class="p-bg-teal"
               />
               <path
                 d="M0 560c60-26 120-26 180 0s120 26 180 0 120-26 180 0 120 26 180 0v60H0z"
-                fill="#e8590c"
+                class="p-coral"
                 opacity=".85"
               />
-              <g fill="#1d5a50" opacity=".28">
+              <g class="p-teal-deep" opacity=".28">
                 <circle cx="64" cy="84" r="5" />
                 <circle cx="104" cy="84" r="5" />
                 <circle cx="144" cy="84" r="5" />
@@ -84,8 +78,8 @@ function heroChip(sectionSlug: string | null): string {
                 <circle cx="104" cy="124" r="5" />
                 <circle cx="144" cy="124" r="5" />
               </g>
-              <circle cx="120" cy="300" r="14" fill="#2f7a6e" />
-              <circle cx="620" cy="420" r="10" fill="#7a5fc9" opacity=".7" />
+              <circle cx="120" cy="300" r="14" class="p-teal" />
+              <circle cx="620" cy="420" r="10" class="p-violet" opacity=".7" />
             </svg>
           )}
         </div>
@@ -115,10 +109,8 @@ function heroChip(sectionSlug: string | null): string {
     grid-template-rows: auto auto;
     border-radius: 24px;
     overflow: hidden;
-    color: #fff;
-    box-shadow:
-      0 8px 22px rgb(29 90 80 / 0.14),
-      0 26px 54px rgb(29 90 80 / 0.16);
+    color: var(--hero-ink);
+    box-shadow: var(--hero-shadow);
   }
 
   .hero-card:hover {
@@ -133,7 +125,7 @@ function heroChip(sectionSlug: string | null): string {
     justify-content: center;
     align-items: flex-start;
     padding: 26px 20px 30px;
-    background: var(--teal-deep);
+    background: var(--hero-panel-bg);
   }
 
   .hero-panel::before {
@@ -155,7 +147,7 @@ function heroChip(sectionSlug: string | null): string {
     width: 148px;
     height: 66px;
     background-image: radial-gradient(
-      rgb(255 255 255 / 0.22) 2.2px,
+      var(--hero-pattern) 2.2px,
       transparent 2.6px
     );
     background-size: 18px 18px;
@@ -165,9 +157,10 @@ function heroChip(sectionSlug: string | null): string {
   .hero-chip {
     display: inline-block;
     padding: 5px 15px;
+    border: 1px solid var(--hero-chip-border);
     border-radius: 999px;
-    background: var(--yellow);
-    color: var(--ink);
+    background: var(--hero-chip-bg);
+    color: var(--hero-chip-fg);
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -179,17 +172,17 @@ function heroChip(sectionSlug: string | null): string {
     font-weight: 800;
     line-height: 1.28;
     letter-spacing: 0.005em;
-    /* 显式白字：base.css 的 h2 { color: var(--ink) } 元素规则会压过
-       .hero-card 的继承白字（墨色 #191f1c 对 teal-deep 实测 2.10:1）。
-       此处恢复 v1 深底白字语义，实测 7.98:1（G3，WCAG 大字 ≥3:1）。 */
-    color: #fff;
+    /* 显式浅字：base.css 的 h2 { color: var(--ink) } 元素规则会压过
+       .hero-card 的继承浅字（墨色 #191f1c 对 teal-deep 实测 2.10:1）。
+       此处恢复 v1 深底浅字语义，实测 7.98:1（G3，WCAG 大字 ≥3:1）。 */
+    color: var(--hero-ink);
   }
 
   .hero-sub {
     max-width: 34em;
     margin: 14px 0 0;
     font-size: 14px;
-    color: rgb(255 255 255 / 0.78);
+    color: var(--hero-sub);
   }
 
   .hero-cta {
@@ -200,8 +193,8 @@ function heroChip(sectionSlug: string | null): string {
     margin-top: 26px;
     padding: 0 30px;
     border-radius: 999px;
-    background: var(--yellow);
-    color: var(--ink);
+    background: var(--hero-cta-bg);
+    color: var(--hero-cta-fg);
     font-size: 16px;
     font-weight: 800;
     width: 100%;
@@ -220,7 +213,7 @@ function heroChip(sectionSlug: string | null): string {
     order: -1;
     min-height: 0;
     aspect-ratio: 16 / 10;
-    background: var(--teal-soft);
+    background: var(--hero-art-bg);
   }
 
   .hero-art > svg {
@@ -231,6 +224,34 @@ function heroChip(sectionSlug: string | null): string {
     height: 100%;
   }
 
+  .p-bg-teal {
+    fill: var(--poster-bg-teal);
+  }
+
+  .p-yellow {
+    fill: var(--poster-yellow);
+  }
+
+  .p-stroke-coral {
+    stroke: var(--poster-coral);
+  }
+
+  .p-teal-deep {
+    fill: var(--poster-teal-deep);
+  }
+
+  .p-coral {
+    fill: var(--poster-coral);
+  }
+
+  .p-teal {
+    fill: var(--poster-teal);
+  }
+
+  .p-violet {
+    fill: var(--poster-violet);
+  }
+
   .hero-img {
     position: absolute;
     inset: 0;
@@ -238,6 +259,16 @@ function heroChip(sectionSlug: string | null): string {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  :global(:root[data-theme="dark"]) .hero-img {
+    filter: brightness(0.88) contrast(1.03);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .hero-img {
+      filter: brightness(0.88) contrast(1.03);
+    }
   }
 
   .hero-icon,
@@ -261,7 +292,7 @@ function heroChip(sectionSlug: string | null): string {
       border: 1px solid var(--line);
       border-radius: var(--radius-card);
       box-shadow: none;
-      background: var(--teal-deep);
+      background: var(--hero-panel-bg);
     }
 
     .hero-art {
@@ -290,6 +321,7 @@ function heroChip(sectionSlug: string | null): string {
     .hero-icon :global(.sec-ico) {
       width: 54%;
       height: auto;
+      border: 0;
       background: transparent;
       color: inherit;
     }
@@ -416,7 +448,7 @@ function heroChip(sectionSlug: string | null): string {
     border: 0;
     border-radius: 999px;
     background: rgb(255 255 255 / 0.14);
-    color: #fff;
+    color: var(--hero-ink);
     font-size: 20px;
     line-height: 1;
     cursor: pointer;
@@ -443,7 +475,7 @@ function heroChip(sectionSlug: string | null): string {
     border-radius: 999px;
     /* G3 偏差（AA 非文本 ≥3:1）：v1 0.34 白对 teal-deep 合成底 2.32:1，
        升至 0.48 → 3.15:1；无字符的圆点以其填充为唯一控件指示，必须达标 */
-    background: rgb(255 255 255 / 0.48);
+    background: var(--hero-dot);
     cursor: pointer;
     transition:
       width 0.18s ease,

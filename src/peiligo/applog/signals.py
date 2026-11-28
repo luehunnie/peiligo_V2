@@ -4,7 +4,7 @@
 - ``auth.login`` / ``auth.login_failed`` / ``auth.logout``：Django auth 信号；
 - ``auth.locked_out``：axes 锁定信号（SB §6.3 监控点的取数源，F-13 告警消费）；
 - ``content.published`` / ``content.unpublished``：Wagtail 页面信号
-  （定时发布经 publish_scheduled 走同一 publish 链路，自然入日志）。
+  （自动到期、手动撤下和归档均发出 page_unpublished）。
 
 身份口径＝SB §6.2 #3：仅岗位账号名（username），不记姓名；IP 取
 REMOTE_ADDR，无请求时缺省 "-"。接收器一律只传明确小字典，绝不倾倒

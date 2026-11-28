@@ -1,0 +1,33 @@
+{% extends "workbench/base.html" %}
+
+{% block content %}
+    <form method="post" class="plg-panel plg-form plg-form-section">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.confirm.errors }}
+        {% if items %}
+            <p>确认{{ operation }}以下 {{ items|length }} 篇内容？</p>
+            <ul>
+                {% for entry in items %}
+                    <li>{{ entry.item.get_admin_display_title }}</li>
+                {% endfor %}
+            </ul>
+            {% if deleting %}<p>永久删除后，内容和修订记录无法恢复。</p>{% endif %}
+        {% endif %}
+        {% if items_with_no_access %}
+            <p>以下内容当前无法{{ operation }}：</p>
+            <ul>
+                {% for entry in items_with_no_access %}
+                    <li>{{ entry.item.get_admin_display_title }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if is_protected %}<p>所选内容中有页面仍被其他内容引用。</p>{% endif %}
+        <div class="plg-editor-actions">
+            <a href="{{ next }}">返回列表</a>
+            {% if items and not is_protected %}
+                <button class="plg-button{% if deleting %} plg-button-danger{% endif %}" type="submit" name="confirm" value="1">确认{{ operation }}</button>
+            {% endif %}
+        </div>
+    </form>
+{% endblock %}

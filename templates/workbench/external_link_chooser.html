@@ -1,0 +1,7 @@
+{% load wagtailadmin_tags %}
+{% include "wagtailadmin/shared/header.html" with title="添加外部链接" %}
+<form action="{% url 'workbench:content_external_link' %}{% querystring %}" method="post" class="nice-padding" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% formattedfield field=field %}{% endfor %}
+    <button class="button" type="submit">插入链接</button>
+</form>
