@@ -477,3 +477,17 @@
   color: var(--teal-deep);
   transform: translate(2px, -2px);
 }
+
+:root[data-theme="dark"] .art-cover img,
+:root[data-theme="dark"] .article-body img,
+:root[data-theme="dark"] .block-image img {
+  filter: brightness(0.88) contrast(1.03);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .art-cover img,
+  :root:not([data-theme="light"]) .article-body img,
+  :root:not([data-theme="light"]) .block-image img {
+    filter: brightness(0.88) contrast(1.03);
+  }
+}

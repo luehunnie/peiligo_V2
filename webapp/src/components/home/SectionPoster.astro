@@ -19,20 +19,20 @@ const { slug } = Astro.props;
     aria-hidden="true"
     focusable="false"
   >
-    <rect width="400" height="260" fill="#fdeee4" />
-    <circle cx="332" cy="58" r="34" fill="#ffc940" />
-    <rect x="96" y="74" width="208" height="132" rx="18" fill="#e8590c" />
-    <rect x="168" y="58" width="64" height="26" rx="10" fill="#c74a08" />
-    <circle cx="200" cy="140" r="42" fill="#fff" />
-    <circle cx="200" cy="140" r="24" fill="#1d5a50" />
-    <circle cx="188" cy="128" r="7" fill="#fff" opacity=".9" />
+    <rect width="400" height="260" class="p-bg-coral" />
+    <circle cx="332" cy="58" r="34" class="p-yellow" />
+    <rect x="96" y="74" width="208" height="132" rx="18" class="p-coral" />
+    <rect x="168" y="58" width="64" height="26" rx="10" class="p-coral-deep" />
+    <circle cx="200" cy="140" r="42" class="p-paper" />
+    <circle cx="200" cy="140" r="24" class="p-teal-deep" />
+    <circle cx="188" cy="128" r="7" class="p-highlight" opacity=".9" />
     <rect
       x="66"
       y="196"
       width="268"
       height="10"
       rx="5"
-      fill="#1d5a50"
+      class="p-teal-deep"
       opacity=".85"
     />
   </svg>
@@ -44,23 +44,22 @@ const { slug } = Astro.props;
     aria-hidden="true"
     focusable="false"
   >
-    <rect width="400" height="260" fill="#fdf3e0" />
-    <circle cx="66" cy="196" r="30" fill="#e8590c" opacity=".85" />
+    <rect width="400" height="260" class="p-bg-amber" />
+    <circle cx="66" cy="196" r="30" class="p-coral" opacity=".85" />
     <rect
       x="104"
       y="52"
       width="192"
       height="118"
       rx="12"
-      fill="#fff"
-      stroke="#1d5a50"
+      class="p-paper p-stroke-teal-deep"
       stroke-width="6"
     />
-    <circle cx="200" cy="111" r="26" fill="#2f7a6e" />
-    <path d="M194 99v24l20-12z" fill="#fff" />
+    <circle cx="200" cy="111" r="26" class="p-teal" />
+    <path d="M194 99v24l20-12z" class="p-highlight" />
     <path
       d="M150 170l-16 34M250 170l16 34"
-      stroke="#1d5a50"
+      class="p-stroke-teal-deep"
       stroke-width="6"
       stroke-linecap="round"
     />
@@ -70,7 +69,7 @@ const { slug } = Astro.props;
       width="280"
       height="10"
       rx="5"
-      fill="#1d5a50"
+      class="p-teal-deep"
       opacity=".85"
     />
   </svg>
@@ -82,28 +81,28 @@ const { slug } = Astro.props;
     aria-hidden="true"
     focusable="false"
   >
-    <rect width="400" height="260" fill="#e9f0fa" />
-    <path d="M316 66a34 34 0 1 0 22 60 40 40 0 0 1-22-60z" fill="#ffc940" />
-    <rect x="92" y="150" width="216" height="22" rx="8" fill="#e8590c" />
-    <rect x="104" y="128" width="192" height="22" rx="8" fill="#3e7bc2" />
-    <rect x="116" y="172" width="168" height="22" rx="8" fill="#1d5a50" />
+    <rect width="400" height="260" class="p-bg-blue" />
+    <path d="M316 66a34 34 0 1 0 22 60 40 40 0 0 1-22-60z" class="p-yellow" />
+    <rect x="92" y="150" width="216" height="22" rx="8" class="p-coral" />
+    <rect x="104" y="128" width="192" height="22" rx="8" class="p-blue" />
+    <rect x="116" y="172" width="168" height="22" rx="8" class="p-teal-deep" />
     <rect
       x="196"
       y="58"
       width="12"
       height="70"
       rx="6"
-      fill="#1d5a50"
+      class="p-teal-deep"
       opacity=".85"
     />
-    <circle cx="202" cy="52" r="14" fill="#7a5fc9" />
+    <circle cx="202" cy="52" r="14" class="p-violet" />
     <rect
       x="80"
       y="212"
       width="240"
       height="10"
       rx="5"
-      fill="#1d5a50"
+      class="p-teal-deep"
       opacity=".85"
     />
   </svg>
@@ -115,16 +114,16 @@ const { slug } = Astro.props;
     aria-hidden="true"
     focusable="false"
   >
-    <rect width="400" height="260" fill="#efecfa" />
-    <circle cx="70" cy="62" r="30" fill="#ffc940" opacity=".9" />
-    <rect x="92" y="66" width="216" height="140" rx="16" fill="#7a5fc9" />
-    <rect x="92" y="66" width="216" height="30" rx="16" fill="#5b3fa0" />
-    <circle cx="112" cy="81" r="6" fill="#fff" opacity=".85" />
-    <circle cx="132" cy="81" r="6" fill="#fff" opacity=".5" />
+    <rect width="400" height="260" class="p-bg-violet" />
+    <circle cx="70" cy="62" r="30" class="p-yellow" opacity=".9" />
+    <rect x="92" y="66" width="216" height="140" rx="16" class="p-violet" />
+    <rect x="92" y="66" width="216" height="30" rx="16" class="p-violet-deep" />
+    <circle cx="112" cy="81" r="6" class="p-highlight" opacity=".85" />
+    <circle cx="132" cy="81" r="6" class="p-highlight" opacity=".5" />
     <polyline
       points="122 128 142 148 122 168"
       fill="none"
-      stroke="#fff"
+      class="p-stroke-highlight"
       stroke-width="9"
       stroke-linecap="round"
       stroke-linejoin="round"
@@ -134,7 +133,7 @@ const { slug } = Astro.props;
       y1="168"
       x2="212"
       y2="168"
-      stroke="#ffc940"
+      class="p-stroke-yellow"
       stroke-width="9"
       stroke-linecap="round"
     />
@@ -144,7 +143,7 @@ const { slug } = Astro.props;
       width="256"
       height="10"
       rx="5"
-      fill="#1d5a50"
+      class="p-teal-deep"
       opacity=".85"
     />
   </svg>
@@ -156,24 +155,97 @@ const { slug } = Astro.props;
     aria-hidden="true"
     focusable="false"
   >
-    <rect width="400" height="260" fill="#e8f1ee" />
-    <circle cx="70" cy="70" r="26" fill="#ffc940" />
+    <rect width="400" height="260" class="p-bg-teal" />
+    <circle cx="70" cy="70" r="26" class="p-yellow" />
     <circle
       cx="200"
       cy="130"
       r="72"
-      fill="#fff"
-      stroke="#1d5a50"
+      class="p-paper p-stroke-teal-deep"
       stroke-width="7"
     />
-    <polygon points="232 98 214 146 168 164 186 116 232 98" fill="#e8590c" />
-    <circle cx="200" cy="130" r="10" fill="#1d5a50" />
+    <polygon points="232 98 214 146 168 164 186 116 232 98" class="p-coral" />
+    <circle cx="200" cy="130" r="10" class="p-teal-deep" />
     <path
       d="M100 226h200"
-      stroke="#1d5a50"
+      class="p-stroke-teal-deep"
       stroke-width="10"
       stroke-linecap="round"
       opacity=".85"
     />
   </svg>
 )}
+
+<style>
+  .p-bg-teal {
+    fill: var(--poster-bg-teal);
+  }
+
+  .p-bg-coral {
+    fill: var(--poster-bg-coral);
+  }
+
+  .p-bg-amber {
+    fill: var(--poster-bg-amber);
+  }
+
+  .p-bg-blue {
+    fill: var(--poster-bg-blue);
+  }
+
+  .p-bg-violet {
+    fill: var(--poster-bg-violet);
+  }
+
+  .p-paper {
+    fill: var(--poster-paper);
+  }
+
+  .p-highlight {
+    fill: var(--poster-highlight);
+  }
+
+  .p-teal-deep {
+    fill: var(--poster-teal-deep);
+  }
+
+  .p-teal {
+    fill: var(--poster-teal);
+  }
+
+  .p-yellow {
+    fill: var(--poster-yellow);
+  }
+
+  .p-coral {
+    fill: var(--poster-coral);
+  }
+
+  .p-coral-deep {
+    fill: var(--poster-coral-deep);
+  }
+
+  .p-blue {
+    fill: var(--poster-blue);
+  }
+
+  .p-violet {
+    fill: var(--poster-violet);
+  }
+
+  .p-violet-deep {
+    fill: var(--poster-violet-deep);
+  }
+
+  .p-stroke-teal-deep {
+    stroke: var(--poster-teal-deep);
+  }
+
+  .p-stroke-highlight {
+    stroke: var(--poster-highlight);
+  }
+
+  .p-stroke-yellow {
+    stroke: var(--poster-yellow);
+  }
+</style>
