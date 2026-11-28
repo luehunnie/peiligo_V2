@@ -9,7 +9,7 @@
 // 无 CORS 逻辑：服务端取数不需要，也禁止为浏览器访问 API 打开任何通路。
 //
 // 新鲜度语义（SPEC-001 契约 4 / B01 契约 F1–F6）：
-//   - chrome / search / link-confirm / preview：严格每请求直连，绝不缓存、
+//   - chrome / home / search / link-confirm / preview：严格每请求直连，绝不缓存、
 //     绝不回退陈旧结果，失败即返回错误（页面须展示样式化错误/404）；
 //   - 其余普通内容：每请求直连；仅当本次请求失败时，允许回退最近一次成功
 //     版本（≤5 分钟窗口，结果带 stale:true）。API 全响应 no-store（F1），
@@ -48,6 +48,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 /** 契约 F4「永不陈旧面」+ E9 预览：严格直连，无缓存无回退。 */
 const NEVER_STALE: ReadonlySet<ApiOperationId> = new Set([
   "getChrome",
+  "getHome",
   "getSearch",
   "getLinkConfirm",
   "getPreview",

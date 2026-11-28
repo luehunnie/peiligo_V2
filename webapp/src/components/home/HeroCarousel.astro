@@ -5,7 +5,7 @@
 // 全部条目（无 JS 时按文档流自然可达），条目可见性与控件由
 // public/carousel.js 渐进增强（脚本在 index.astro 页面级引入）。语义上
 // 本区块标题为 h2——全页恒一个 h1（index.astro 的 visually-hidden 标题）。
-import { sectionShort, sectionTone } from "../../lib/sections";
+import { sectionShort } from "../../lib/sections";
 import type { Home } from "../../schemas/api-schema";
 import SectionIcon from "../content/SectionIcon.astro";
 
@@ -15,12 +15,6 @@ interface Props {
 }
 
 const { items } = Astro.props;
-
-/** hero chip：v1 `section_slug|section_short|default:"推荐"`（未识别 slug
-    回落原 slug，仅空值回落中性「推荐」）。 */
-function heroChip(sectionSlug: string | null): string {
-  return sectionShort(sectionSlug ?? "") || "推荐";
-}
 ---
 
 <section class="hero" data-carousel aria-label="主打推荐">
@@ -28,13 +22,13 @@ function heroChip(sectionSlug: string | null): string {
     <div class="hero-slide" data-carousel-item>
       <a class="hero-card" href={item.href}>
         <div class="hero-panel">
-          <span class="hero-chip">{heroChip(item.section_slug)}</span>
+          <span class="hero-chip">{sectionShort(item.section_slug)}</span>
           <h2 class="hero-title">{item.title}</h2>
           {item.summary && <p class="hero-sub">{item.summary}</p>}
           <span class="hero-cta">查看全文<span aria-hidden="true"></span></span>
         </div>
         <div class="hero-art" aria-hidden="true">
-          {!item.cover && item.section_slug && sectionTone(item.section_slug) && (
+          {!item.cover && (
             <div class="hero-icon"><SectionIcon slug={item.section_slug} /></div>
           )}
           {item.cover ? (

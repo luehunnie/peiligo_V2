@@ -26,16 +26,8 @@ from django.http import Http404, JsonResponse
 from django.http.request import QueryDict
 from django.utils import timezone
 from django.utils.translation import gettext
-from home.models import (
-    SECTIONS,
-    SectionPage,
-    SiteSettings,
-    _active_alert,
-    _carousel_entries,
-    _featured_entries,
-    _latest_notices,
-    _upcoming_events,
-)
+from home.display import Slot, home_content
+from home.models import SECTIONS, SectionPage, SiteSettings, _active_alert
 from home.views import _confirm_context
 from notices.lifecycle import LIFECYCLE_EXPIRED, LIFECYCLE_LIVE
 from search import services
@@ -137,29 +129,25 @@ def chrome(request):
     )
 
 
-# E2：首页数据（HomePage.get_context Phase 8C 同构：轮播/五板块导航/校园快讯）。
+# E2：首页数据（轮播、校园快讯、五板块导航及分区速览）。
 @api_view
 def home(request):
     now = timezone.now()
     root = Site.find_for_request(request).root_page.specific
-    children = {page.slug: page for page in root.get_children().live().type(SectionPage)}
-    featured = _featured_entries(now)
-    latest = list(_latest_notices())
-    upcoming = _upcoming_events(now, children.get("events"))
+    sections, queues, overviews = home_content(root, now)
     return JsonResponse(
         {
             "title": root.title,
             "alert": _active_alert(SiteSettings.for_request(request), now),
-            "carousel": [serializers.carousel_entry(entry) for entry in _carousel_entries(root.pk)],
-            "sections": [
-                {"slug": page.slug, "title": page.title, "url": page.url}
-                for page in (
-                    children[section["slug"]] for section in SECTIONS if section["slug"] in children
-                )
+            "carousel": [
+                serializers.carousel_entry(page) for page in queues[Slot.CAROUSEL]
             ],
+            "sections": [serializers.home_section(section) for section in sections],
             "campus_news": [
-                serializers.campus_news_entry(page)
-                for page in serializers.campus_news_pages(featured, latest, upcoming)
+                serializers.campus_news_entry(page) for page in queues[Slot.CAMPUS_NEWS]
+            ],
+            "section_overviews": [
+                serializers.section_overview(section, pages) for section, pages in overviews
             ],
         }
     )

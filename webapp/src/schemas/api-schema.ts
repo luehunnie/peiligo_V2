@@ -107,25 +107,29 @@ export interface Chrome {
 
 /** E2 home */
 export interface CarouselEntry {
-  kind: "internal" | "external";
   title: string;
   href: string;
   cover: ImageRef | null;
   summary: string;
-  section_slug: string | null;
+  section_slug: SectionSlug;
 }
 
 export interface CampusNewsEntry {
-  type: PageType;
+  type: Exclude<PageType, "software">;
   id: number;
   title: string;
   href: string;
   cover: ImageRef | null;
   summary: string;
-  section_slug: string | null;
+  section_slug: SectionSlug;
   department: string;
   published_at: string | null;
   event_status: EventStatus | null;
+}
+
+export interface SectionOverview {
+  section: NavSection;
+  entries: { title: string; url: string; published_at: string | null }[];
 }
 
 export interface Home {
@@ -134,6 +138,7 @@ export interface Home {
   carousel: CarouselEntry[];
   sections: NavSection[];
   campus_news: CampusNewsEntry[];
+  section_overviews: SectionOverview[];
 }
 
 /** E3 / E5 共享筛选回显 */

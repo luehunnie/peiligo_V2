@@ -20,14 +20,11 @@ interface Props {
 const { items, sections, archiveHref } = Astro.props;
 ---
 
-<section
-  class:list={["news", { "news-archive-only": items.length === 0 }]}
-  aria-labelledby="news-title"
->
+<section class="news" aria-labelledby="news-title">
   <div class="sec-head">
     <h2 id="news-title">校园快讯</h2>
     {archiveHref && (
-      <a href={archiveHref}>查看归档 <span aria-hidden="true">›</span></a>
+      <a href={archiveHref}>纪事归档 <span aria-hidden="true">›</span></a>
     )}
   </div>
   <div class="news-rail">
@@ -264,10 +261,6 @@ const { items, sections, archiveHref } = Astro.props;
       margin-top: 4px;
     }
 
-    .news-rail:empty {
-      display: none;
-    }
-
     .news-card {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 18px;
@@ -329,10 +322,6 @@ const { items, sections, archiveHref } = Astro.props;
        时自然回落三等分网格，仍为合法构图） */
     .news {
       padding-top: 52px;
-    }
-
-    .news-archive-only {
-      display: none;
     }
 
     .news-rail {
