@@ -156,6 +156,15 @@ class WorkbenchTests(TestCase):
         )
         self.assertContains(self.client.get(reverse("workbench:administrator")), "w-theme-dark")
 
+    def test_login_page_renders_brand_loader_assets(self):
+        response = self.client.get(reverse("wagtailadmin_login"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "peiligo-admin-logo-light.svg")
+        self.assertContains(response, "peiligo-admin-logo-dark.svg")
+        self.assertContains(response, "data-plg-login-loader")
+        self.assertContains(response, "正在进入工作台…")
+        self.assertContains(response, "js/login-loader.js")
+
     def test_quick_theme_toggle_and_branding_logo(self):
         toggle_url = reverse("workbench:set_theme")
         teacher = get_user_model().objects.get(username="teacher-a")

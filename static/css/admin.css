@@ -277,6 +277,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .plg-login-loader {
+        display: none !important;
+    }
+
     .sidebar-menu-item,
     .sidebar-custom-branding,
     .button,
@@ -316,6 +320,232 @@
 .login-logo .plg-brand__name {
     color: var(--w-color-text-context);
     font-size: 1.35rem;
+}
+
+.plg-login-loader {
+    --plg-loader-bg: var(--plg-canvas-light);
+    --plg-loader-text: var(--plg-ink);
+    --plg-loader-muted: #687771;
+    --plg-loader-border: #e2e8e6;
+    --plg-loader-ring: var(--plg-brand);
+    --plg-loader-bar: linear-gradient(90deg, var(--plg-brand), #1c5e52);
+    --plg-loader-ambient: radial-gradient(
+        circle,
+        rgba(67, 201, 193, 0.2) 0%,
+        rgba(42, 116, 103, 0.08) 42%,
+        transparent 70%
+    );
+    --plg-loader-shadow: drop-shadow(0 12px 24px rgba(15, 23, 20, 0.12));
+    --plg-loader-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    place-items: center;
+    background: var(--plg-loader-bg);
+    font-family: var(--w-font-sans);
+    line-height: 1.55;
+    overflow: hidden;
+}
+
+.w-theme-dark .plg-login-loader {
+    --plg-loader-bg: var(--plg-canvas-dark);
+    --plg-loader-text: #edf2f0;
+    --plg-loader-muted: #7d8d87;
+    --plg-loader-border: rgba(255, 255, 255, 0.085);
+    --plg-loader-ring: var(--plg-brand-dark);
+    --plg-loader-bar: linear-gradient(90deg, var(--plg-brand-dark), #64d4be);
+    --plg-loader-ambient: radial-gradient(
+        circle,
+        rgba(78, 224, 215, 0.18) 0%,
+        rgba(84, 160, 255, 0.08) 42%,
+        transparent 70%
+    );
+    --plg-loader-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
+}
+
+@media (prefers-color-scheme: dark) {
+    .w-theme-system .plg-login-loader {
+        --plg-loader-bg: var(--plg-canvas-dark);
+        --plg-loader-text: #edf2f0;
+        --plg-loader-muted: #7d8d87;
+        --plg-loader-border: rgba(255, 255, 255, 0.085);
+        --plg-loader-ring: var(--plg-brand-dark);
+        --plg-loader-bar: linear-gradient(90deg, var(--plg-brand-dark), #64d4be);
+        --plg-loader-ambient: radial-gradient(
+            circle,
+            rgba(78, 224, 215, 0.18) 0%,
+            rgba(84, 160, 255, 0.08) 42%,
+            transparent 70%
+        );
+        --plg-loader-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
+    }
+}
+
+.plg-login-loader--active {
+    display: grid;
+    animation: plg-login-overlay-in 180ms var(--plg-loader-ease) both;
+}
+
+.plg-login-loader__ambient {
+    position: absolute;
+    width: min(460px, 85vw);
+    height: min(460px, 85vw);
+    border-radius: 50%;
+    background: var(--plg-loader-ambient);
+    filter: blur(18px);
+    animation: plg-login-ambient 720ms var(--plg-loader-ease) both;
+}
+
+.plg-login-loader__stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.plg-login-loader__logo-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 156px;
+    height: 129px;
+}
+
+.plg-login-loader__ring {
+    position: absolute;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    border: 1.5px solid var(--plg-loader-ring);
+    opacity: 0;
+    animation: plg-login-ring 680ms var(--plg-loader-ease) 70ms both;
+}
+
+.plg-login-loader__logo {
+    position: relative;
+    width: 156px;
+    height: 129px;
+    object-fit: contain;
+    filter: var(--plg-loader-shadow);
+    animation: plg-login-logo-in 500ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+.plg-login-loader__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    animation: plg-login-copy-in 360ms var(--plg-loader-ease) 110ms both;
+}
+
+.plg-login-loader__brand {
+    font-family: var(--w-font-sans);
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--plg-loader-text);
+    line-height: 1.15;
+}
+
+.plg-login-loader__subtitle {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--plg-loader-muted);
+}
+
+.plg-login-loader__bar {
+    width: 112px;
+    height: 3px;
+    margin-top: 0.25rem;
+    border-radius: 999px;
+    background: var(--plg-loader-border);
+    overflow: hidden;
+    animation: plg-login-copy-in 260ms var(--plg-loader-ease) 140ms both;
+}
+
+.plg-login-loader__bar span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--plg-loader-bar);
+    transform-origin: left center;
+    animation: plg-login-progress 600ms var(--plg-loader-ease) 140ms both;
+}
+
+@keyframes plg-login-overlay-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes plg-login-ambient {
+    from {
+        opacity: 0;
+        transform: scale(0.65);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes plg-login-ring {
+    0% {
+        opacity: 0;
+        transform: scale(0.66);
+    }
+    32% {
+        opacity: 0.45;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.38);
+    }
+}
+
+@keyframes plg-login-logo-in {
+    0% {
+        opacity: 0;
+        transform: translateY(20px) scale(0.74) rotate(-5deg);
+    }
+    64% {
+        opacity: 1;
+        transform: translateY(-4px) scale(1.04) rotate(1.5deg);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0deg);
+    }
+}
+
+@keyframes plg-login-copy-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes plg-login-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
 }
 
 /* ------------------------------------------------------------------ */

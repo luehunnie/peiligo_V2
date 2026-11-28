@@ -42,8 +42,18 @@
     </div>
     <script>
         (function () {
+            var key = "peiligo:login-entering";
+            var fromLogin = sessionStorage.getItem(key) === "1";
+            if (fromLogin) {
+                sessionStorage.removeItem(key);
+            }
             var el = document.querySelector("[data-plg-splash]");
             if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            if (fromLogin) {
+                el.classList.add("plg-splash--active", "plg-splash--handoff");
+                document.documentElement.classList.add("plg-has-splash");
+                return;
+            }
             var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
             var isReload = nav && nav.type === "reload";
             var isHome = el.dataset.splashHome === "1";

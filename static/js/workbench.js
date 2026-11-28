@@ -3,6 +3,8 @@ const splash = document.querySelector("[data-plg-splash]");
 
 if (splash && splash.classList.contains("plg-splash--active")) {
     const main = document.querySelector(".plg-main");
+    const isHandoff = splash.classList.contains("plg-splash--handoff");
+    const leaveDuration = isHandoff ? 300 : 350;
     let dismissed = false;
 
     function dismissSplash() {
@@ -11,23 +13,29 @@ if (splash && splash.classList.contains("plg-splash--active")) {
         splash.classList.add("plg-splash--leaving");
         root.classList.remove("plg-has-splash");
         if (main) {
-            main.classList.add("plg-main--reveal");
+            main.classList.add(isHandoff ? "plg-main--reveal-handoff" : "plg-main--reveal");
         }
         window.setTimeout(() => {
-            splash.classList.remove("plg-splash--active", "plg-splash--leaving");
-        }, 350);
+            splash.classList.remove("plg-splash--active", "plg-splash--leaving", "plg-splash--handoff");
+        }, leaveDuration);
     }
 
-    const timer = window.setTimeout(dismissSplash, 820);
+    let timer = null;
+    if (isHandoff) {
+        requestAnimationFrame(() => requestAnimationFrame(dismissSplash));
+    } else {
+        timer = window.setTimeout(dismissSplash, 820);
+    }
+
     splash.addEventListener("click", () => {
-        window.clearTimeout(timer);
+        if (timer !== null) window.clearTimeout(timer);
         dismissSplash();
     });
     window.addEventListener(
         "keydown",
         (event) => {
             if (event.key === "Escape") {
-                window.clearTimeout(timer);
+                if (timer !== null) window.clearTimeout(timer);
                 dismissSplash();
             }
         },
