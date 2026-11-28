@@ -137,6 +137,10 @@ const isHome = Astro.url.pathname === "/";
     flex: none;
   }
 
+  .brand .logo-dark {
+    filter: brightness(0.92) saturate(0.94);
+  }
+
   .wordmark {
     font-size: 21px;
     font-weight: 800;
@@ -164,8 +168,8 @@ const isHome = Astro.url.pathname === "/";
     min-width: 0;
     min-height: 42px;
     padding: 0 16px;
-    background: var(--teal-soft);
-    border: 1.5px solid transparent;
+    background: var(--header-search-bg);
+    border: 1.5px solid var(--header-search-border);
     border-radius: var(--radius-pill);
     transition:
       background var(--motion-fast) ease,
@@ -173,7 +177,7 @@ const isHome = Astro.url.pathname === "/";
   }
 
   .search:focus-within {
-    background: var(--surface);
+    background: var(--header-search-focus-bg);
     border-color: var(--teal);
   }
 
@@ -199,7 +203,7 @@ const isHome = Astro.url.pathname === "/";
   }
 
   .search input::placeholder {
-    color: var(--teal-deep);
+    color: var(--search-placeholder);
   }
 
   .search button,

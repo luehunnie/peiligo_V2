@@ -72,7 +72,7 @@ const isHome = Astro.url.pathname === "/";
     margin-top: 64px;
     border-top: 1px solid var(--line);
     background: var(--footer-bg);
-    color: #fff;
+    color: var(--footer-ink);
   }
 
   .footer-inner {
@@ -90,7 +90,7 @@ const isHome = Astro.url.pathname === "/";
     flex: none;
     font-size: 16.5px;
     font-weight: 800;
-    color: #fff;
+    color: var(--footer-ink);
   }
 
   .footer-brand img {
@@ -98,6 +98,16 @@ const isHome = Astro.url.pathname === "/";
     width: 32px;
     height: 26px;
     object-fit: contain;
+  }
+
+  :global(:root[data-theme="dark"]) .footer-brand img {
+    filter: brightness(0.9) saturate(0.92);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .footer-brand img {
+      filter: brightness(0.9) saturate(0.92);
+    }
   }
 
   .footer-brand .wm-dot {
@@ -114,11 +124,11 @@ const isHome = Astro.url.pathname === "/";
     line-height: 1.8;
     /* G3 偏差（AA 文本 ≥4.5:1）：v1 白 0.62 对 teal-deep 实底 4.17:1，
        升至 0.72 → 5.04:1（弱化层级保留） */
-    color: rgb(255 255 255 / 0.72);
+    color: var(--footer-note);
   }
 
   .footer-notes a {
-    color: rgb(255 255 255 / 0.85);
+    color: var(--footer-link);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -188,7 +198,7 @@ const isHome = Astro.url.pathname === "/";
     }
 
     .home-footer .footer-notes :is(p, a) {
-      color: #fff;
+      color: var(--footer-ink);
     }
   }
 

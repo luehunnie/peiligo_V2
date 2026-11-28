@@ -114,7 +114,6 @@ const { sections } = Astro.props;
     width: 42px;
     height: 42px;
     border-radius: 13px;
-    color: #fff;
   }
 
   .sec-ico svg {
@@ -123,23 +122,33 @@ const { sections } = Astro.props;
   }
 
   .ico-jishi {
-    background: var(--coral);
+    background: var(--ico-jishi-bg);
+    border: 1px solid var(--ico-jishi-border);
+    color: var(--ico-jishi-fg);
   }
 
   .ico-huodong {
-    background: var(--amber);
+    background: var(--ico-huodong-bg);
+    border: 1px solid var(--ico-huodong-border);
+    color: var(--ico-huodong-fg);
   }
 
   .ico-ziliao {
-    background: var(--blue);
+    background: var(--ico-ziliao-bg);
+    border: 1px solid var(--ico-ziliao-border);
+    color: var(--ico-ziliao-fg);
   }
 
   .ico-gongju {
-    background: var(--violet);
+    background: var(--ico-gongju-bg);
+    border: 1px solid var(--ico-gongju-border);
+    color: var(--ico-gongju-fg);
   }
 
   .ico-zhinan {
-    background: var(--teal);
+    background: var(--ico-zhinan-bg);
+    border: 1px solid var(--ico-zhinan-border);
+    color: var(--ico-zhinan-fg);
   }
 
   /* --- 五分类导航（平板档：横向滑动条） --- */
@@ -172,11 +181,13 @@ const { sections } = Astro.props;
     align-items: flex-start;
     gap: 10px;
     padding: 16px 15px;
+    border: 1px solid var(--cat-border);
     border-radius: 18px;
     scroll-snap-align: start;
     transition:
       transform 0.18s ease,
       background-color 0.18s ease,
+      border-color 0.18s ease,
       box-shadow 0.18s ease;
   }
 
@@ -258,6 +269,7 @@ const { sections } = Astro.props;
       gap: 6px;
       min-height: 74px;
       padding: 3px 0;
+      border: 0;
       background: transparent;
       box-shadow: none;
       transform: none;

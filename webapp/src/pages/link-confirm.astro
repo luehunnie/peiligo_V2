@@ -309,11 +309,11 @@ const backHref = confirm?.source?.url ?? "/";
     padding: 0 32px;
     border-radius: 999px;
     background: var(--accent-solid);
-    color: #fff;
+    color: var(--on-solid);
     font-size: 15.5px;
     font-weight: 800;
     white-space: nowrap;
-    box-shadow: 0 10px 22px rgb(29 90 80 / 0.26);
+    box-shadow: var(--primary-btn-shadow);
     transition:
       background-color 0.18s ease,
       transform 0.18s ease;
@@ -321,7 +321,7 @@ const backHref = confirm?.source?.url ?? "/";
 
   .c-primary:hover {
     background: var(--accent-solid-hover);
-    color: #fff;
+    color: var(--on-solid);
     transform: translateY(-2px);
     text-decoration: none;
   }

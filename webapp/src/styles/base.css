@@ -129,7 +129,7 @@ main.wrap {
   z-index: 100;
   padding: 10px 18px;
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--on-solid);
   font-weight: 700;
   font-size: 14px;
   border-radius: 0 0 10px 10px;
@@ -176,7 +176,8 @@ main.wrap {
 .theme-switching .theme-toggle,
 .theme-switching .news-card,
 .theme-switching .overview-group,
-.theme-switching .cat {
+.theme-switching .cat,
+.theme-switching .sec-ico {
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,

@@ -181,22 +181,22 @@ const { items, sections, archiveHref } = Astro.props;
     transition: transform 0.25s ease;
   }
 
-  :global(:root[data-theme="dark"]) .news-art :global(svg) {
-    filter: brightness(0.86) saturate(0.95);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme="light"])) .news-art :global(svg) {
-      filter: brightness(0.86) saturate(0.95);
-    }
-  }
-
   .news-img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     transition: transform 0.25s ease;
+  }
+
+  :global(:root[data-theme="dark"]) .news-img {
+    filter: brightness(0.88) contrast(1.03);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .news-img {
+      filter: brightness(0.88) contrast(1.03);
+    }
   }
 
   .news-card:hover .news-art :global(svg),
