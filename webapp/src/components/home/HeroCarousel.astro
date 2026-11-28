@@ -110,9 +110,7 @@ const { items } = Astro.props;
     border-radius: 24px;
     overflow: hidden;
     color: #fff;
-    box-shadow:
-      0 8px 22px rgb(29 90 80 / 0.14),
-      0 26px 54px rgb(29 90 80 / 0.16);
+    box-shadow: var(--hero-shadow);
   }
 
   .hero-card:hover {
@@ -127,7 +125,7 @@ const { items } = Astro.props;
     justify-content: center;
     align-items: flex-start;
     padding: 26px 20px 30px;
-    background: var(--teal-deep);
+    background: var(--hero-panel-bg);
   }
 
   .hero-panel::before {
@@ -161,7 +159,7 @@ const { items } = Astro.props;
     padding: 5px 15px;
     border-radius: 999px;
     background: var(--yellow);
-    color: var(--ink);
+    color: var(--on-yellow);
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -195,7 +193,7 @@ const { items } = Astro.props;
     padding: 0 30px;
     border-radius: 999px;
     background: var(--yellow);
-    color: var(--ink);
+    color: var(--on-yellow);
     font-size: 16px;
     font-weight: 800;
     width: 100%;
@@ -223,6 +221,16 @@ const { items } = Astro.props;
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  :global(:root[data-theme="dark"]) .hero-art > svg {
+    filter: brightness(0.86) saturate(0.95);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .hero-art > svg {
+      filter: brightness(0.86) saturate(0.95);
+    }
   }
 
   .hero-img {
@@ -255,7 +263,7 @@ const { items } = Astro.props;
       border: 1px solid var(--line);
       border-radius: var(--radius-card);
       box-shadow: none;
-      background: var(--teal-deep);
+      background: var(--hero-panel-bg);
     }
 
     .hero-art {

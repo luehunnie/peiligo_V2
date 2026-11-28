@@ -41,7 +41,7 @@ const isHome = Astro.url.pathname === "/";
         文本节点与 .wm-dot 本就是两个 flex 项，8px gap 作用于其间——v1 渲染
         即「Peiligo␣.」；单行书写仅为源码逐字对齐 v1，非改变渲染。 */}
     {/* prettier-ignore */}
-    <span class="footer-brand"><img src="/img/peiligo-school-logo.png" width="24" height="24" alt="" />{siteName}<span class="wm-dot">.</span></span>
+    <span class="footer-brand"><img src="/img/peiligo-logo-dark.svg" width="32" height="26" alt="" />{siteName}<span class="wm-dot">.</span></span>
     <div class="footer-notes">
       <p>
         关于：本站面向校内学生，按五大板块组织校园信息；内容由各部门经站点后台发布，如对内容有疑问，请以发布部门的官方口径为准。
@@ -70,7 +70,8 @@ const isHome = Astro.url.pathname === "/";
   .site-footer {
     flex-shrink: 0;
     margin-top: 64px;
-    background: var(--teal-deep);
+    border-top: 1px solid var(--line);
+    background: var(--footer-bg);
     color: #fff;
   }
 
@@ -94,9 +95,9 @@ const isHome = Astro.url.pathname === "/";
 
   .footer-brand img {
     display: block;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
+    width: 32px;
+    height: 26px;
+    object-fit: contain;
   }
 
   .footer-brand .wm-dot {
@@ -179,7 +180,7 @@ const isHome = Astro.url.pathname === "/";
     }
 
     .home-footer {
-      background: var(--teal-deep);
+      background: var(--footer-bg);
     }
 
     .home-footer .footer-inner {

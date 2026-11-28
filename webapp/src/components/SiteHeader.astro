@@ -1,20 +1,7 @@
 ---
-// 全站页头（SPEC-001-F03）。逐字转写自 v1 templates/base.html + static/css/
-// peiligo.css「共享外壳·页头」（peiligo/main = 48fd5d6，final-reference 定稿）：
-// 校徽（纯装饰 alt=""）+ 字标（coral 句点）+ 全局搜索入口。v1 人类冻结决策 ①
-// 移除七项文字导航——板块可达性由首页板块卡、面包屑、列表筛选与页脚承担
-// （属 F05+），故本页头无导航链接列表，移动端适配＝栅格堆叠，无抽屉/汉堡
-// （契约 6：禁止原生 App 模式）。
-//
-// 搜索为真实 GET 表单：action=/search/（v1 {% url 'search' %}，公开 URL 契约
-// 不变；搜索页本体属后续票）、q 参数回显当前词（SSR 下 Astro.url 即请求
-// URL；静态构建期恒为构建 URL 无查询串，等价 v1 非查询态）。
-// 字标站名自 F05 起经 chrome.site_name 每请求传入（v1 site_brand＝
-// settings.WAGTAIL_SITE_NAME，与 /chrome 端点同源；构建期常量废止）。
 import type { Chrome } from "../schemas/api-schema";
 
 interface Props {
-  /** 页头字标站名（chrome.site_name，每请求直连） */
   siteName: Chrome["site_name"];
 }
 
@@ -27,59 +14,100 @@ const isHome = Astro.url.pathname === "/";
   <div class="wrap header-grid">
     <a class="brand" href="/" aria-label={`${siteName} 首页`}>
       <img
-        class="brand-logo"
-        src="/img/peiligo-school-logo.png"
-        width="28"
-        height="28"
+        class="brand-logo logo-light"
+        src="/img/peiligo-logo-light.svg"
+        width="38"
+        height="31"
         alt=""
       />
-      {/* v1 字标＝{{ site_brand }}<span class="wm-dot">.</span>；wordmark 非
-          flex 容器，句点须紧贴字标（prettier-ignore 防折行在字标与句点间
-          引入渲染空格） */}
+      <img
+        class="brand-logo logo-dark"
+        src="/img/peiligo-logo-dark.svg"
+        width="38"
+        height="31"
+        alt=""
+      />
       {/* prettier-ignore */}
       <span class="wordmark">{siteName}<span class="wm-dot">.</span></span>
     </a>
-    <form
-      class="search"
-      role="search"
-      action="/search/"
-      method="get"
-      aria-label="站内搜索"
-    >
-      <svg
-        class="search-ico"
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
+    <div class="header-tools">
+      <form
+        class="search"
+        role="search"
+        action="/search/"
+        method="get"
+        aria-label="站内搜索"
       >
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="m20 20-3.5-3.5"></path>
-      </svg>
-      <input
-        type="search"
-        name="q"
-        value={q}
-        placeholder="搜资料、活动、软件…"
-        aria-label="搜索站内内容"
-      />
-      {isHome && (
-        <span class="search-placeholder" aria-hidden="true">站内搜索</span>
-      )}
-      <button type="submit">搜索</button>
-    </form>
+        <svg
+          class="search-ico"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input
+          type="search"
+          name="q"
+          value={q}
+          placeholder="搜资料、活动、软件…"
+          aria-label="搜索站内内容"
+        />
+        {isHome && (
+          <span class="search-placeholder" aria-hidden="true">站内搜索</span>
+        )}
+        <button type="submit">搜索</button>
+      </form>
+      <button
+        type="button"
+        class="theme-toggle"
+        data-theme-toggle
+        aria-label="切换深浅色模式"
+        title="切换深浅色模式"
+      >
+        <span class="theme-ico theme-ico--sun" aria-hidden="true">
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="10" cy="10" r="3.4"></circle>
+            <path d="M10 2.5v1.6M10 15.9v1.6M4.7 4.7l1.15 1.15M14.15 14.15l1.15 1.15M2.5 10h1.6M15.9 10h1.6M4.7 15.3l1.15-1.15M14.15 5.85l1.15-1.15"></path>
+          </svg>
+        </span>
+        <span class="theme-ico theme-ico--moon" aria-hidden="true">
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M16.1 11.75A6.25 6.25 0 0 1 8.25 3.9a6.25 6.25 0 1 0 7.85 7.85Z"></path>
+          </svg>
+        </span>
+      </button>
+    </div>
   </div>
 </header>
 
 <style>
-  /* v1 peiligo.css 逐字转写；断点反向为移动优先（tokens.css 断点表）：
-     基础值 = v1 @media (max-width: 760px) 档，761px 起恢复双栏。 */
-
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
     border-bottom: 1px solid var(--line);
-    background: var(--bg);
+    background: var(--header-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   .header-grid {
@@ -94,7 +122,7 @@ const isHome = Astro.url.pathname === "/";
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     justify-self: start;
   }
 
@@ -102,11 +130,11 @@ const isHome = Astro.url.pathname === "/";
     text-decoration: none;
   }
 
-  .brand img {
-    display: block;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
+  .brand .brand-logo {
+    width: 38px;
+    height: 31px;
+    object-fit: contain;
+    flex: none;
   }
 
   .wordmark {
@@ -120,16 +148,24 @@ const isHome = Astro.url.pathname === "/";
     color: var(--coral);
   }
 
+  .header-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
   .search {
     display: flex;
     align-items: center;
     gap: 8px;
-    justify-self: stretch;
-    width: 100%;
-    min-height: 44px;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 42px;
     padding: 0 16px;
     background: var(--teal-soft);
-    border: 2px solid transparent;
+    border: 1.5px solid transparent;
     border-radius: var(--radius-pill);
     transition:
       background var(--motion-fast) ease,
@@ -137,7 +173,7 @@ const isHome = Astro.url.pathname === "/";
   }
 
   .search:focus-within {
-    background: var(--bg);
+    background: var(--surface);
     border-color: var(--teal);
   }
 
@@ -163,14 +199,91 @@ const isHome = Astro.url.pathname === "/";
   }
 
   .search input::placeholder {
-    /* G3 偏差（AA 文本 ≥4.5:1）：v1 --ink-2 对 teal-soft 底 4.41:1（临界不足），
-       改用同族深字 token --teal-deep → 6.94:1（弱化层级保留，无新增色值） */
     color: var(--teal-deep);
   }
 
   .search button,
   .search-placeholder {
     display: none;
+  }
+
+  .theme-toggle {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-fast) ease,
+      border-color var(--motion-fast) ease,
+      color var(--motion-fast) ease,
+      transform 0.14s ease;
+  }
+
+  .theme-toggle:hover {
+    background: var(--surface-subtle);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  .theme-toggle:active {
+    transform: scale(0.93);
+  }
+
+  .theme-ico {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    transition:
+      opacity 0.2s ease,
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .theme-ico svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .theme-ico--moon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  .theme-ico--sun {
+    opacity: 0;
+    transform: rotate(-75deg) scale(0.6);
+  }
+
+  :global(:root[data-theme="dark"]) .theme-ico--moon {
+    opacity: 0;
+    transform: rotate(75deg) scale(0.6);
+  }
+
+  :global(:root[data-theme="dark"]) .theme-ico--sun {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .theme-ico--moon {
+      opacity: 0;
+      transform: rotate(75deg) scale(0.6);
+    }
+
+    :global(:root:not([data-theme="light"])) .theme-ico--sun {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
   }
 
   @media (max-width: 760px) {
@@ -181,8 +294,12 @@ const isHome = Astro.url.pathname === "/";
     }
 
     .brand {
-      gap: 8px;
+      gap: 7px;
       min-height: 44px;
+    }
+
+    .header-tools {
+      gap: 8px;
     }
 
     .search {
@@ -216,29 +333,41 @@ const isHome = Astro.url.pathname === "/";
       cursor: pointer;
     }
 
+    .theme-toggle {
+      width: 40px;
+      height: 40px;
+    }
+
     .home-header .header-grid {
-      grid-template-columns: auto minmax(0, 172px);
+      grid-template-columns: auto minmax(0, 1fr);
       justify-content: space-between;
       min-height: 0;
-      gap: 12px;
-      padding: 12px clamp(16px, 5vw, 24px) 8px;
+      gap: 10px;
+      padding: 10px clamp(14px, 4.5vw, 22px) 8px;
     }
 
     .home-header .brand {
       gap: 6px;
+      min-height: 38px;
     }
 
-    .home-header .brand img {
-      width: 22px;
-      height: 22px;
+    .home-header .brand .brand-logo {
+      width: 30px;
+      height: 25px;
     }
 
     .home-header .wordmark {
       font-size: 17px;
     }
 
+    .home-header .header-tools {
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
     .home-header .search {
       position: relative;
+      max-width: 172px;
       min-height: 38px;
       padding-inline: 10px 3px;
       gap: 5px;
@@ -265,9 +394,14 @@ const isHome = Astro.url.pathname === "/";
     }
 
     .home-header .search button {
-      min-width: 42px;
+      min-width: 40px;
       min-height: 36px;
       font-size: 12px;
+    }
+
+    .home-header .theme-toggle {
+      width: 38px;
+      height: 38px;
     }
   }
 
@@ -278,9 +412,13 @@ const isHome = Astro.url.pathname === "/";
       padding-block: 0;
     }
 
-    .search {
+    .header-tools {
       justify-self: end;
-      max-width: 380px;
+      justify-content: flex-end;
+    }
+
+    .search {
+      max-width: 360px;
     }
   }
 </style>

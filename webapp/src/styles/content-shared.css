@@ -74,7 +74,7 @@
    lib/highlight.ts，v1 peiligo.css 原值原序） ===== */
 
 mark {
-  background: rgb(255 201 64 / 0.45);
+  background: var(--mark-bg);
   color: inherit;
   padding: 0 1px;
   border-radius: 3px;

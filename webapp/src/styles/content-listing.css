@@ -82,6 +82,7 @@
 @media (max-width: 760px) {
   .results {
     margin-top: 16px;
+    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
   }
@@ -163,8 +164,8 @@ a.pg:hover {
 }
 
 .pg.on {
-  background: var(--teal-deep);
-  border-color: var(--teal-deep);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
   color: #fff;
 }
 
@@ -253,7 +254,7 @@ a.pg:hover {
    搜索框无可见指示。复用页头小搜索的既定聚焦语言（teal-soft → 白底，
    2px teal 描边对白底 5.1:1 承担指示）；非聚焦像素逐像素不变。 */
 .big-search:focus-within {
-  background: var(--bg);
+  background: var(--surface);
 }
 
 @media (min-width: 601px) {
@@ -294,7 +295,7 @@ a.pg:hover {
   flex: none;
   min-height: 44px;
   padding: 0 16px;
-  background: var(--teal-deep);
+  background: var(--accent-solid);
   color: #fff;
   font: inherit;
   font-size: 14.5px;
@@ -311,7 +312,7 @@ a.pg:hover {
 }
 
 .big-search button:hover {
-  background: var(--teal);
+  background: var(--accent-solid-hover);
 }
 
 @media (max-width: 760px) {

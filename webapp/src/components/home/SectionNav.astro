@@ -182,7 +182,7 @@ const { sections } = Astro.props;
 
   .cat:hover {
     transform: translateY(-3px);
-    box-shadow: 0 10px 22px rgb(25 31 28 / 0.08);
+    box-shadow: var(--card-shadow-hover);
     text-decoration: none;
   }
 
@@ -206,7 +206,7 @@ const { sections } = Astro.props;
   }
 
   .cat-jishi:hover {
-    background: #f9ddcc;
+    background: var(--coral-soft-hover);
   }
 
   .cat-huodong {
@@ -214,7 +214,7 @@ const { sections } = Astro.props;
   }
 
   .cat-huodong:hover {
-    background: #fae7c3;
+    background: var(--amber-soft-hover);
   }
 
   .cat-ziliao {
@@ -222,7 +222,7 @@ const { sections } = Astro.props;
   }
 
   .cat-ziliao:hover {
-    background: #d9e6f7;
+    background: var(--blue-soft-hover);
   }
 
   .cat-gongju {
@@ -230,7 +230,7 @@ const { sections } = Astro.props;
   }
 
   .cat-gongju:hover {
-    background: #e2dcf6;
+    background: var(--violet-soft-hover);
   }
 
   .cat-zhinan {
@@ -238,7 +238,7 @@ const { sections } = Astro.props;
   }
 
   .cat-zhinan:hover {
-    background: #d8e8e2;
+    background: var(--teal-soft-hover);
   }
 
   @media (max-width: 760px) {
