@@ -77,7 +77,7 @@ INSTALLED_APPS = [
     # Redis 依赖），非第二套认证系统（仅前置的失败计数后端＋中间件，
     # ModelBackend 仍为唯一凭据校验者）。app 置尾，迁移随 axes app 走。
     "axes",
-    # F-07：应用日志微 app（信号接收器＋publish_scheduled 结果包装命令），
+    # F-07：应用日志微 app（信号接收器＋页面到期命令），
     # 零模型零迁移。
     "peiligo.applog",
     # F-08B（R-05 方案 B）：用户/组治理 DB 级审计——复用 Wagtail 官方

@@ -414,6 +414,36 @@
     max-width: 42rem;
 }
 
+.plg-content-editor {
+    max-width: 58rem;
+}
+
+.plg-content-editor [data-comment-add] { display: none; }
+
+.plg-editor-actions,
+.plg-editor-context {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+}
+
+.plg-editor-actions { margin-block: 1rem; }
+.plg-editor-context { margin-bottom: 1.25rem; }
+.plg-display-fields { min-width: 0; margin-top: 1rem; }
+.plg-display-fields legend { padding-inline: .5rem; font-weight: 700; }
+.plg-display-fields .w-field { margin-top: 0; }
+
+.plg-editor-actions .plg-button-secondary {
+    border-color: var(--plg-border);
+    background: var(--plg-surface);
+    color: var(--plg-link);
+}
+
+.plg-editor-actions .plg-button-secondary:hover {
+    border-color: var(--plg-link);
+}
+
 .plg-form-section + .plg-form-section,
 .plg-form-section .w-field,
 .plg-form button.plg-button {

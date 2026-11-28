@@ -1,5 +1,11 @@
 from django.db.models import F, Q
 from django.shortcuts import redirect, render
+from notices.lifecycle import (
+    LIFECYCLE_DRAFT,
+    LIFECYCLE_EXPIRED,
+    LIFECYCLE_LIVE,
+    LIFECYCLE_UNPUBLISHED,
+)
 from wagtail.admin.site_summary import SiteSummaryPanel
 from wagtail.admin.views.account import (
     AccountView as WagtailAccountView,
@@ -11,19 +17,10 @@ from wagtail.admin.views.account import (
 )
 from wagtail.users.models import UserProfile
 
-from notices.lifecycle import (
-    LIFECYCLE_DRAFT,
-    LIFECYCLE_EXPIRED,
-    LIFECYCLE_LIVE,
-    LIFECYCLE_SCHEDULED,
-    LIFECYCLE_UNPUBLISHED,
-)
-
 CONTENT_STATUS_LABELS = {
     LIFECYCLE_DRAFT: "草稿",
     LIFECYCLE_EXPIRED: "已过期",
     LIFECYCLE_LIVE: "已发布",
-    LIFECYCLE_SCHEDULED: "待发布",
     LIFECYCLE_UNPUBLISHED: "已撤下",
 }
 

@@ -1,0 +1,44 @@
+{% extends "workbench/base.html" %}
+{% load wagtailadmin_tags %}
+
+{% block page_actions %}
+    <a href="{% url 'workbench:publish' %}">{% icon name="arrow-left" %} 返回内容发布</a>
+{% endblock %}
+
+{% block content %}
+    <form method="post" class="plg-content-editor" novalidate>
+        {% csrf_token %}
+        <section class="plg-panel plg-form-section">
+            <div class="plg-editor-context">
+                <span class="plg-section-tag plg-tone-{{ section.slug }}">{{ section.title }}</span>
+                <span>{{ parent.department.name }} · {{ kind }}</span>
+                {% if status %}<span class="plg-status">{{ status }}</span>{% endif %}
+            </div>
+            {{ form.non_field_errors }}
+            {% component editor %}
+        </section>
+        {% if display %}
+            <fieldset class="plg-panel plg-form-section plg-display-fields">
+                <legend>首页展示</legend>
+                {% for field in display.hidden_fields %}{{ field }}{% endfor %}
+                {% for field in display.visible_fields %}{% formattedfield field=field %}{% endfor %}
+            </fieldset>
+        {% endif %}
+        <div class="plg-editor-actions">
+            <button class="plg-button plg-button-secondary" type="submit" name="action" value="preview" formtarget="_blank">预览当前编辑</button>
+            <button class="plg-button plg-button-secondary" type="submit" name="action" value="draft">保存草稿</button>
+            {% if can_publish %}
+                <button class="plg-button" type="submit" name="action" value="publish">{% if can_restore %}恢复发布{% else %}立即发布{% endif %}</button>
+            {% endif %}
+        </div>
+    </form>
+    {% if page %}
+        <div class="plg-editor-actions">
+            <a href="{% url 'workbench:content_preview' page.pk %}" target="_blank" rel="noopener">预览已保存版本</a>
+            {% if can_unpublish %}
+                <a href="{% url 'workbench:content_unpublish' page.pk %}">撤下</a>
+                <a href="{% url 'workbench:content_archive' page.pk %}">归档</a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

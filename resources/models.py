@@ -230,7 +230,11 @@ class SoftwareToolPage(
         # construct_instance 仅遍历 _meta.fields；modelcluster deferring
         # manager 对未保存实例返回空）。
         platforms_known = "platforms" in getattr(self, "_cluster_related_objects", {})
-        if (platforms_known or self.pk) and not list(self.platforms.all()):
+        if (
+            not getattr(self, "_workbench_draft", False)
+            and (platforms_known or self.pk)
+            and not list(self.platforms.all())
+        ):
             errors["platforms"] = ["适用平台至少选择一项（CONTENT_MODEL §9.2）"]
         # §16.1：expire_at 强制空（官方面板位点保留，值层拦截）。
         clean_publish_window(self, errors, EXPIRE_FORBIDDEN)

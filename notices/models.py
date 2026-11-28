@@ -181,14 +181,14 @@ class EventFieldsMixin(models.Model):
         events 板块起止必填、线下必填地点；chronicle 板块五字段强制全空。
         成对校验（§7.1）：与开始同时填/同时空，且结束 ≥ 开始（相等合法）。"""
         start, end = self.event_start_at, self.event_end_at
-        if section_slug == "events":
+        if section_slug == "events" and not getattr(self, "_workbench_draft", False):
             if start is None:
                 errors["event_start_at"] = ["校园活动板块下活动必须填写开始时间"]
             elif end is None:
                 errors["event_end_at"] = ["校园活动板块下活动必须填写结束时间"]
             if not self.event_is_online and not self.event_location:
                 errors["event_location"] = ["线下活动必须填写活动地点"]
-        else:
+        elif section_slug != "events":
             # 校园纪事板块（挂本 Mixin 的两类页面仅允许 chronicle/events）：
             # 双保险防误填——任一活动字段已填即报错（§7.2）。
             if start is not None:
@@ -273,9 +273,11 @@ class NoticePage(
         + EventFieldsMixin.event_panels
         + CoverImageMixin.cover_panels
     )
-    # promote_panels＝官方默认＋F-06 noindex 位（settings_panels 仍官方默认，
-    # §5.3：含 PublishingPanel 的 go_live_at/expire_at 位点）。
     promote_panels = Page.promote_panels + SeoControlMixin.seo_panels
+    settings_panels = [
+        FieldPanel("expire_at", heading="有效期"),
+        *LifecycleStateMixin.settings_panels,
+    ]
 
     # M3.4：搜索索引字段映射（§20.1 表 A 骨架＋表 B 本页差异项——摘要/
     # 正文（中）＋活动地点（低，EventFieldsMixin 结构化贡献）＋受控标签）。
@@ -353,6 +355,7 @@ class ArticlePage(
     )
     # F-06（IA §10 #7）：promote 面板尾挂「禁止搜索引擎收录」位（同 NoticePage）。
     promote_panels = Page.promote_panels + SeoControlMixin.seo_panels
+    settings_panels = NoticePage.settings_panels
 
     # M3.4：搜索索引字段映射（§20.1 表 A 骨架＋表 B 本页差异项）——与
     # NoticePage 差异集相同（§5/§6 字段集同构）。
