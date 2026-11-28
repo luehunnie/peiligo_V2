@@ -230,13 +230,12 @@ class HomeDisplayTests(TestCase):
         access = Permission.objects.get(
             content_type__app_label="wagtailadmin", codename="access_admin"
         )
-        teacher = get_user_model().objects.create_user("teacher")
-        teacher.user_permissions.add(access)
-        self.client.force_login(teacher)
-        self.assertRedirects(
-            self.client.get(index_url), reverse("wagtailadmin_home"), fetch_redirect_response=False
-        )
-        self.client.post(action_url, {"action": "remove"})
+        unassigned = get_user_model().objects.create_user("unassigned")
+        unassigned.user_permissions.add(access)
+        self.client.force_login(unassigned)
+        self.assertEqual(self.client.get(index_url).status_code, 403)
+        response = self.client.post(action_url, {"action": "remove"})
+        self.assertEqual(response.status_code, 403)
         self.assertTrue(page_display_status(first)["carousel"])
 
         group = Group.objects.create(name=ADMIN_GROUP_NAME)
