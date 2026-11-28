@@ -271,6 +271,8 @@ STATIC_URL = "/static/"
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT") or (BASE_DIR / "media")
 MEDIA_URL = "/media/"
 
+PEILIGO_ACCESS_LOG_PATH = os.environ.get("PEILIGO_ACCESS_LOG_PATH")
+
 # Default storage settings
 # See https://docs.djangoproject.com/en/5.2/ref/settings/#std-setting-STORAGES
 STORAGES = {
