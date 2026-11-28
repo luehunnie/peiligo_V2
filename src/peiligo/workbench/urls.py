@@ -29,6 +29,7 @@ urlpatterns = [
     path("content/external-link/", ExternalLinkChooser.as_view(), name="content_external_link"),
     *chooser_urls,
     path("account/", views.AccountView.as_view(), name="account"),
+    path("account/theme/", views.set_theme, name="set_theme"),
     path("media/", media.home, name="media"),
     path("media/<media_kind:kind>/", media.list_assets, name="media_list"),
     path("media/<media_kind:kind>/add/", media.edit_asset, name="media_add"),

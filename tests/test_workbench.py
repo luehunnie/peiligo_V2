@@ -156,6 +156,43 @@ class WorkbenchTests(TestCase):
         )
         self.assertContains(self.client.get(reverse("workbench:administrator")), "w-theme-dark")
 
+    def test_quick_theme_toggle_and_branding_logo(self):
+        toggle_url = reverse("workbench:set_theme")
+        teacher = get_user_model().objects.get(username="teacher-a")
+        admin = get_user_model().objects.get(username="admin")
+
+        self.sign_in("teacher-a")
+        page = self.client.get(reverse("workbench:teacher"))
+        self.assertContains(page, toggle_url)
+        self.assertContains(page, "peiligo-admin-logo-light.svg")
+        self.assertContains(page, "peiligo-admin-logo-dark.svg")
+        self.assertContains(page, 'data-splash-home="1"')
+        self.assertEqual(self.client.get(toggle_url).status_code, 405)
+        self.assertEqual(self.client.post(toggle_url, {"theme": "invalid"}).status_code, 400)
+
+        for theme in ("dark", "light"):
+            response = self.client.post(
+                toggle_url,
+                {"theme": theme},
+                HTTP_ACCEPT="application/json",
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"theme": theme})
+            self.assertEqual(UserProfile.objects.get(user=teacher).theme, theme)
+            self.assertContains(self.client.get(reverse("workbench:teacher")), f"w-theme-{theme}")
+
+        self.sign_in("admin")
+        response = self.client.post(
+            toggle_url,
+            {"theme": "light", "next": reverse("workbench:administrator")},
+        )
+        self.assertRedirects(response, reverse("workbench:administrator"))
+        self.assertEqual(UserProfile.objects.get(user=admin).theme, "light")
+        admin_page = self.client.get(reverse("workbench:administrator"))
+        self.assertContains(admin_page, "peiligo-admin-logo-light.svg")
+        self.assertContains(admin_page, "peiligo-admin-logo-dark.svg")
+        self.assertContains(admin_page, 'data-splash-home="1"')
+
     def test_media_upload_edit_and_delete_boundaries(self):
         media_root = self.enterContext(TemporaryDirectory())
         self.enterContext(override_settings(MEDIA_ROOT=media_root))

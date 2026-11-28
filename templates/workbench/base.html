@@ -5,7 +5,9 @@
 {% block titletag %}{{ page_title }}{% endblock %}
 {% block bodyclass %}plg-workbench{% endblock %}
 {% block branding_favicon %}
-    <link rel="icon" href="{% static 'img/peiligo-school-logo.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/peiligo-admin-logo-light.svg' %}" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/peiligo-admin-logo-dark.svg' %}" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/peiligo-admin-logo-light.svg' %}">
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/workbench.css' %}">
@@ -17,20 +19,83 @@
 {% endblock %}
 
 {% block furniture %}
+    {% with view_name=request.resolver_match.view_name %}
+    <div
+        class="plg-splash"
+        data-plg-splash
+        data-splash-home="{% if view_name == 'workbench:administrator' or view_name == 'workbench:teacher' %}1{% else %}0{% endif %}"
+        aria-hidden="true"
+    >
+        <div class="plg-splash__ambient" aria-hidden="true"></div>
+        <div class="plg-splash__stage">
+            <div class="plg-splash__logo-wrap">
+                <span class="plg-splash__ring" aria-hidden="true"></span>
+                <img class="plg-splash__logo plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" width="156" height="129" alt="">
+                <img class="plg-splash__logo plg-logo-img--dark" src="{% static 'img/peiligo-admin-logo-dark.svg' %}" width="156" height="129" alt="">
+            </div>
+            <div class="plg-splash__copy">
+                <span class="plg-splash__brand">Peiligo<span class="plg-brand__dot">.</span></span>
+                <span class="plg-splash__subtitle">{{ page_title }}</span>
+            </div>
+            <div class="plg-splash__bar" aria-hidden="true"><span></span></div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var el = document.querySelector("[data-plg-splash]");
+            if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+            var isReload = nav && nav.type === "reload";
+            var isHome = el.dataset.splashHome === "1";
+            var ref = document.referrer || "";
+            var fromOutside = !ref || /\/admin\/login\/?/.test(ref) || ref.indexOf("/admin/") === -1;
+            if (isHome || isReload || fromOutside) {
+                el.classList.add("plg-splash--active");
+                document.documentElement.classList.add("plg-has-splash");
+            }
+        })();
+    </script>
+    {% endwith %}
     <div class="plg-shell" data-sidebar-user="{{ request.user.pk }}">
         {% include "workbench/sidebar.html" %}
         <div class="plg-workspace">
             <header class="plg-toolbar">
                 <div class="plg-toolbar-search">
                     <form action="{% url 'workbench:search' %}" role="search" class="plg-search">
-                        <input name="q" type="search" value="{{ search_query }}" aria-label="搜索内容" placeholder="搜索内容" required>
-                        <button type="submit" class="plg-icon-button" aria-label="搜索">{% icon name="search" %}</button>
+                        <input name="q" type="search" value="{{ search_query }}" aria-label="搜索内容" placeholder="搜索内容…" required>
+                        <button type="submit" class="plg-search-submit" aria-label="搜索">{% icon name="search" %}</button>
                     </form>
                 </div>
-                <a class="plg-account-link" href="{% url 'workbench:account' %}">
-                    <span class="plg-account-icon">{% icon name="user" %}</span>
-                    {{ request.user.get_full_name|default:request.user.get_username }}
-                </a>
+                <div class="plg-toolbar-actions">
+                    <form class="plg-theme-form" method="post" action="{% url 'workbench:set_theme' %}" data-theme-toggle-form>
+                        {% csrf_token %}
+                        <input type="hidden" name="theme" value="dark" data-theme-input>
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button
+                            type="submit"
+                            class="plg-theme-toggle"
+                            data-theme-toggle
+                            aria-label="切换深浅色模式"
+                            title="切换深浅色模式"
+                        >
+                            <span class="plg-theme-icon plg-theme-icon--sun" aria-hidden="true">
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="10" cy="10" r="3.4"/>
+                                    <path d="M10 2.5v1.6M10 15.9v1.6M4.7 4.7l1.15 1.15M14.15 14.15l1.15 1.15M2.5 10h1.6M15.9 10h1.6M4.7 15.3l1.15-1.15M14.15 5.85l1.15-1.15"/>
+                                </svg>
+                            </span>
+                            <span class="plg-theme-icon plg-theme-icon--moon" aria-hidden="true">
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16.1 11.75A6.25 6.25 0 0 1 8.25 3.9a6.25 6.25 0 1 0 7.85 7.85Z"/>
+                                </svg>
+                            </span>
+                        </button>
+                    </form>
+                    <a class="plg-account-link" href="{% url 'workbench:account' %}">
+                        <span class="plg-account-icon">{% icon name="user" %}</span>
+                        <span class="plg-account-name">{{ request.user.get_full_name|default:request.user.get_username }}</span>
+                    </a>
+                </div>
             </header>
             <main class="plg-main" id="main" tabindex="-1">
                 {% if messages %}

@@ -1,5 +1,8 @@
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 from wagtail.admin.site_summary import SiteSummaryPanel
 from wagtail.admin.views.account import (
     AccountView as WagtailAccountView,
@@ -78,6 +81,28 @@ class AccountView(WagtailAccountView):
 
     def get_menu_items(self):
         return super().get_menu_items() if self.request.workbench.is_admin else []
+
+
+VALID_THEMES = {"light", "dark", "system"}
+
+
+@require_POST
+def set_theme(request):
+    theme = request.POST.get("theme", "")
+    if theme not in VALID_THEMES:
+        return HttpResponseBadRequest("Invalid theme")
+    profile = UserProfile.get_for_user(request.user)
+    if profile.theme != theme:
+        profile.theme = theme
+        profile.save(update_fields=["theme"])
+    if "application/json" in request.headers.get("Accept", ""):
+        return JsonResponse({"theme": theme})
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or ""
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(next_url)
+    return redirect("workbench:home")
 
 
 def users(request):
