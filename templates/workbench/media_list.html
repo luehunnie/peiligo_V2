@@ -1,0 +1,47 @@
+{% extends "workbench/base.html" %}
+{% load wagtailadmin_tags wagtailimages_tags %}
+
+{% block page_actions %}
+    {% if can_add %}
+        <a class="plg-button" href="{% url 'workbench:media_add' kind %}">{% icon name="plus" %} 上传{{ label }}</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <section class="plg-panel plg-content-list" aria-label="{{ label }}">
+        <div class="plg-panel-heading">
+            <nav class="plg-tabs" aria-label="媒体类型">
+                <a href="{% url 'workbench:media_list' 'images' %}"{% if kind == 'images' %} aria-current="page"{% endif %}>图片</a>
+                <a href="{% url 'workbench:media_list' 'documents' %}"{% if kind == 'documents' %} aria-current="page"{% endif %}>文档</a>
+            </nav>
+            <form class="plg-search" role="search">
+                <input type="search" name="q" value="{{ query }}" aria-label="搜索{{ label }}" placeholder="搜索{{ label }}">
+                <button type="submit" class="plg-icon-button" aria-label="搜索">{% icon name="search" %}</button>
+            </form>
+        </div>
+        <ul class="plg-rows">
+            {% for asset in assets %}
+                <li>
+                    <a class="plg-media-row" href="{% url 'workbench:media_edit' kind asset.pk %}">
+                        {% if kind == 'images' %}
+                            {% image asset fill-88x64 class="plg-thumbnail" alt="" %}
+                        {% else %}
+                            <span class="plg-card-icon">{% icon name="doc-full" %}</span>
+                        {% endif %}
+                        <span class="plg-media-title">{{ asset.title }}<small class="plg-muted">{{ asset.filename }}</small></span>
+                        {% icon name="arrow-right" classname="plg-link-arrow" %}
+                    </a>
+                </li>
+            {% empty %}
+                <li class="plg-empty">{% if query %}没有匹配的{{ label }}。{% else %}本部门还没有{{ label }}。{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% if assets.has_other_pages %}
+            <nav class="plg-pagination" aria-label="媒体分页">
+                {% if assets.has_previous %}<a href="{% querystring page=assets.previous_page_number %}">上一页</a>{% endif %}
+                <span>{{ assets.number }} / {{ assets.paginator.num_pages }}</span>
+                {% if assets.has_next %}<a href="{% querystring page=assets.next_page_number %}">下一页</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

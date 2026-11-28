@@ -1,0 +1,9 @@
+{% extends "workbench/base.html" %}
+
+{% block content %}
+    <div class="plg-card-grid">
+        {% for label, description, icon_name, route in links %}
+            {% include "workbench/link_card.html" with label=label description=description icon_name=icon_name route=route %}
+        {% endfor %}
+    </div>
+{% endblock %}

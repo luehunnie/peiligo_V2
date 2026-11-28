@@ -102,6 +102,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # F-05R（SB §2.4 ③）：已登录且密码未设定 → 服务端路由级强制改密。
     "peiligo.passwordgate.middleware.PasswordChangeGateMiddleware",
+    "peiligo.workbench.middleware.WorkbenchAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "wagtail.contrib.redirects.middleware.RedirectMiddleware",
@@ -325,6 +326,7 @@ WAGTAILSEARCH_BACKENDS = {
 # 终审 L-1：生产经环境外置（production.py env_required，与部署域名同源
 # 配置）；此处的哑值仅供本地/测试 settings 导入面使用。
 WAGTAILADMIN_BASE_URL = "http://example.com"
+WAGTAILADMIN_USER_LOGIN_FORM = "peiligo.workbench.forms.WorkbenchLoginForm"
 
 # Allowed file extensions for documents in the document library.
 # This can be omitted to allow all files, but note that this may present a security risk
