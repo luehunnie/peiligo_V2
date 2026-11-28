@@ -1,4 +1,19 @@
 const root = document.documentElement;
+const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+
+function currentThemeClass() {
+    if (root.classList.contains("w-theme-dark")) return "w-theme-dark";
+    if (root.classList.contains("w-theme-light")) return "w-theme-light";
+    return "w-theme-system";
+}
+
+function isDarkActive() {
+    const cls = currentThemeClass();
+    if (cls === "w-theme-dark") return true;
+    if (cls === "w-theme-light") return false;
+    return darkMedia.matches;
+}
+
 const splash = document.querySelector("[data-plg-splash]");
 
 if (splash && splash.classList.contains("plg-splash--active")) {
@@ -73,21 +88,7 @@ if (themeForm) {
     const themeButton = themeForm.querySelector("[data-theme-toggle]");
     const themeInput = themeForm.querySelector("[data-theme-input]");
     const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
-    const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
     let themeRequestId = 0;
-
-    function currentThemeClass() {
-        if (root.classList.contains("w-theme-dark")) return "w-theme-dark";
-        if (root.classList.contains("w-theme-light")) return "w-theme-light";
-        return "w-theme-system";
-    }
-
-    function isDarkActive() {
-        const cls = currentThemeClass();
-        if (cls === "w-theme-dark") return true;
-        if (cls === "w-theme-light") return false;
-        return darkMedia.matches;
-    }
 
     function applyThemeClass(themeClass) {
         root.classList.remove("w-theme-system", "w-theme-light", "w-theme-dark");
@@ -101,6 +102,7 @@ if (themeForm) {
                         : "light dark";
             colorSchemeMeta.setAttribute("content", scheme);
         }
+        root.dispatchEvent(new CustomEvent("plg:themechange"));
     }
 
     function syncThemeToggle() {
@@ -151,4 +153,92 @@ if (themeForm) {
             }
         }
     });
+}
+
+const credit = document.querySelector("[data-plg-credit]");
+
+if (credit) {
+    const animHost = credit.querySelector("[data-plg-credit-anim]");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const shadow = animHost.attachShadow({ mode: "open" });
+    const shadowStyle = document.createElement("style");
+    shadowStyle.textContent = ":host{display:block;width:100%;height:100%}svg{display:block;width:100%;height:100%}";
+    shadow.appendChild(shadowStyle);
+
+    const svgCache = new Map();
+    let hovering = false;
+    let playSession = 0;
+    let playingUrl = null;
+
+    function activeAnimUrl() {
+        return isDarkActive() ? credit.dataset.animDark : credit.dataset.animLight;
+    }
+
+    function loadAnimatedSvg(url) {
+        let entry = svgCache.get(url);
+        if (!entry) {
+            entry = fetch(url, { credentials: "same-origin" })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error(`Animated SVG request failed: ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then((markup) => {
+                    const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+                    return document.importNode(doc.documentElement, true);
+                });
+            svgCache.set(url, entry);
+        }
+        return entry;
+    }
+
+    function startAnim() {
+        if (reducedMotion.matches) return;
+        hovering = true;
+        const session = ++playSession;
+        const url = activeAnimUrl();
+        playingUrl = url;
+        credit.classList.remove("plg-credit--playing");
+        shadow.replaceChildren(shadowStyle);
+        loadAnimatedSvg(url).then((svg) => {
+            if (!hovering || session !== playSession || reducedMotion.matches) return;
+            shadow.replaceChildren(shadowStyle, svg.cloneNode(true));
+            credit.classList.add("plg-credit--playing");
+        });
+    }
+
+    function stopAnim() {
+        hovering = false;
+        playSession += 1;
+        playingUrl = null;
+        credit.classList.remove("plg-credit--playing");
+        shadow.replaceChildren(shadowStyle);
+    }
+
+    function syncCreditTheme() {
+        if (reducedMotion.matches) return;
+        const url = activeAnimUrl();
+        if (hovering && url !== playingUrl) {
+            startAnim();
+            return;
+        }
+        loadAnimatedSvg(url);
+    }
+
+    syncCreditTheme();
+    darkMedia.addEventListener("change", syncCreditTheme);
+    root.addEventListener("plg:themechange", syncCreditTheme);
+    reducedMotion.addEventListener("change", () => {
+        if (reducedMotion.matches) {
+            stopAnim();
+        } else {
+            syncCreditTheme();
+        }
+    });
+
+    credit.addEventListener("pointerenter", startAnim);
+    credit.addEventListener("focus", startAnim);
+    credit.addEventListener("pointerleave", stopAnim);
+    credit.addEventListener("blur", stopAnim);
 }

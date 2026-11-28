@@ -170,12 +170,24 @@ class WorkbenchTests(TestCase):
         teacher = get_user_model().objects.get(username="teacher-a")
         admin = get_user_model().objects.get(username="admin")
 
+        credit_assets = (
+            "培黎星火科技社开发",
+            "data-plg-credit",
+            "spark-club-logo-light.svg",
+            "spark-club-logo-dark.svg",
+            "spark-club-logo-light-animated.svg",
+            "spark-club-logo-dark-animated.svg",
+        )
+
         self.sign_in("teacher-a")
         page = self.client.get(reverse("workbench:teacher"))
         self.assertContains(page, toggle_url)
         self.assertContains(page, "peiligo-admin-logo-light.svg")
         self.assertContains(page, "peiligo-admin-logo-dark.svg")
-        self.assertContains(page, 'data-splash-home="1"')
+        self.assertContains(page, "data-plg-splash")
+        self.assertNotContains(page, "data-splash-home")
+        for token in credit_assets:
+            self.assertContains(page, token)
         self.assertEqual(self.client.get(toggle_url).status_code, 405)
         self.assertEqual(self.client.post(toggle_url, {"theme": "invalid"}).status_code, 400)
 
@@ -200,7 +212,10 @@ class WorkbenchTests(TestCase):
         admin_page = self.client.get(reverse("workbench:administrator"))
         self.assertContains(admin_page, "peiligo-admin-logo-light.svg")
         self.assertContains(admin_page, "peiligo-admin-logo-dark.svg")
-        self.assertContains(admin_page, 'data-splash-home="1"')
+        self.assertContains(admin_page, "data-plg-splash")
+        self.assertNotContains(admin_page, "data-splash-home")
+        for token in credit_assets:
+            self.assertContains(admin_page, token)
 
     def test_media_upload_edit_and_delete_boundaries(self):
         media_root = self.enterContext(TemporaryDirectory())

@@ -269,7 +269,8 @@
 .plg-theme-transitioning .plg-teacher-overview,
 .plg-theme-transitioning .plg-search,
 .plg-theme-transitioning .plg-theme-toggle,
-.plg-theme-transitioning .plg-account-link {
+.plg-theme-transitioning .plg-account-link,
+.plg-theme-transitioning .plg-credit {
     transition:
         background-color 200ms var(--plg-ease),
         border-color 200ms var(--plg-ease),
@@ -832,7 +833,7 @@
     width: 100%;
     max-width: 1120px;
     margin-inline: auto;
-    padding: 1.5rem clamp(1rem, 2.5vw, 2rem) 2.5rem;
+    padding: 1.5rem clamp(1rem, 2.5vw, 2rem) 4.5rem;
 }
 
 .plg-page-header {
@@ -1816,6 +1817,96 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* 10b. 右下角社团动态署名徽章                                          */
+/* ------------------------------------------------------------------ */
+
+.plg-credit {
+    position: fixed;
+    right: 18px;
+    bottom: 14px;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.325rem 0.725rem 0.325rem 0.475rem;
+    border: 1px solid var(--plg-border);
+    border-radius: var(--plg-radius);
+    background-color: var(--plg-surface);
+    background-color: color-mix(in srgb, var(--plg-surface) 88%, transparent);
+    color: var(--plg-muted);
+    box-shadow: var(--plg-shadow-sm);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transform-origin: bottom right;
+    overflow: visible;
+    cursor: default;
+    user-select: none;
+    transition:
+        transform 280ms cubic-bezier(0.22, 1.22, 0.36, 1),
+        border-color 280ms var(--plg-ease),
+        background-color 280ms var(--plg-ease),
+        color 280ms var(--plg-ease),
+        box-shadow 280ms var(--plg-ease);
+}
+
+.plg-credit:hover,
+.plg-credit:focus-visible,
+.plg-credit.plg-credit--playing {
+    background-color: var(--plg-surface);
+    border-color: var(--plg-brand-soft-border);
+    color: var(--plg-text);
+    box-shadow: var(--plg-shadow-hover), 0 0 0 1px var(--plg-brand-soft-border);
+    transform: scale(1.22);
+}
+
+.plg-credit__media {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 33px;
+    transform-origin: center bottom;
+    transition: transform 280ms cubic-bezier(0.22, 1.22, 0.36, 1);
+}
+
+.plg-credit:hover .plg-credit__media,
+.plg-credit:focus-visible .plg-credit__media,
+.plg-credit.plg-credit--playing .plg-credit__media {
+    transform: scale(1.16) translateY(-1px);
+}
+
+.plg-credit__static {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.plg-credit.plg-credit--playing .plg-credit__static {
+    display: none;
+}
+
+.plg-credit__anim {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+}
+
+.plg-credit--playing .plg-credit__anim {
+    display: block;
+}
+
+.plg-credit__label {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
 /* 11. 响应式断点与动效减弱                                             */
 /* ------------------------------------------------------------------ */
 
@@ -1926,7 +2017,9 @@
     .plg-row-actions button,
     .plg-button,
     .plg-tabs a,
-    .plg-media-row {
+    .plg-media-row,
+    .plg-credit,
+    .plg-credit__media {
         transition: none !important;
         transform: none !important;
     }
