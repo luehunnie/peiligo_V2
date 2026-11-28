@@ -2,12 +2,7 @@
 {% load wagtailadmin_tags %}
 
 {% block page_actions %}
-    {% url "workbench:publish" as publish_url %}
-    {% if publish_url %}
-        <a class="plg-button" href="{{ publish_url }}">{% icon name="plus" %} 新建内容</a>
-    {% else %}
-        <button class="plg-button" type="button" disabled>{% icon name="plus" %} 新建内容</button>
-    {% endif %}
+    <a class="plg-button" href="{% url 'workbench:publish' %}">{% icon name="plus" %} 新建内容</a>
 {% endblock %}
 
 {% block content %}
@@ -17,31 +12,16 @@
             <h2>{{ request.workbench.department.name }}</h2>
         </div>
         <dl class="plg-draft-count">
-            <dt>草稿</dt>
+            <dt><a href="{% url 'workbench:drafts' %}">草稿箱</a></dt>
             <dd>{{ draft_count }}</dd>
         </dl>
     </div>
 
-    <section id="department-content" class="plg-panel plg-content-list" aria-labelledby="department-title">
+    <section class="plg-panel" aria-labelledby="department-title">
         <div class="plg-panel-heading">
-            <h2 id="department-title">本部门内容</h2>
-            <span class="plg-muted">最近修改</span>
+            <h2 id="department-title">本部门最近修改</h2>
+            <a href="{% url 'workbench:department_content' %}">查看本部门内容</a>
         </div>
-        <ul class="plg-rows">
-            {% for page, status in recent_content %}
-                <li class="plg-content-row">
-                    <div>
-                        <span class="plg-section-tag plg-tone-{{ page.section_slug }}">{{ page.section_title }}</span>
-                        <h3><a href="{% url 'workbench:content_edit' page.pk %}">{{ page.get_admin_display_title }}</a></h3>
-                        {% if page.latest_revision_created_at %}
-                            <time class="plg-muted" datetime="{{ page.latest_revision_created_at|date:'c' }}">{{ page.latest_revision_created_at|date:"Y-m-d H:i" }}</time>
-                        {% endif %}
-                    </div>
-                    <span class="plg-status{% if page.live %} plg-tone-guide{% endif %}">{{ status }}</span>
-                </li>
-            {% empty %}
-                <li class="plg-empty">本部门还没有内容。</li>
-            {% endfor %}
-        </ul>
+        {% include "workbench/content_rows.html" %}
     </section>
 {% endblock %}

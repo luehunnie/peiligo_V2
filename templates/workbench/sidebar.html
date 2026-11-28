@@ -18,15 +18,14 @@
                 {% endif %}
                 {% include "workbench/nav_item.html" with route="workbench:publish" label="内容发布" icon_name="edit" %}
                 {% if not request.workbench.is_admin %}
-                    {% url 'workbench:teacher' as teacher_url %}
-                    {% include "workbench/nav_item.html" with route="workbench:department_content" fallback=teacher_url|add:"#department-content" label="本部门内容" icon_name="folder" %}
+                    {% include "workbench/nav_item.html" with route="workbench:department_content" label="本部门内容" icon_name="folder" %}
                 {% endif %}
                 {% include "workbench/nav_item.html" with route="workbench:drafts" label="草稿箱" icon_name="doc-empty" %}
             </ul>
             <ul class="plg-nav-list">
                 {% if request.workbench.is_admin %}
                     {% include "workbench/nav_item.html" with route="workbench:content" label="内容管理" icon_name="list-ul" %}
-                    {% include "workbench/nav_item.html" with route="workbench:homepage" label="首页运营" icon_name="desktop" %}
+                    {% include "workbench/nav_item.html" with route="home_display_admin" label="首页运营" icon_name="desktop" %}
                 {% endif %}
                 {% include "workbench/nav_item.html" with route="workbench:media" label="媒体资源" icon_name="image" %}
                 {% if request.workbench.is_admin %}

@@ -14,11 +14,11 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from guides.models import GuideCategory
-from home.display import page_display_status
+from home.display import apply_display_selection, page_display_status
 from home.models import SECTIONS, HomeDisplayEntry, SectionPage
 from notices.blocks import RICHTEXT_FEATURES
-from notices.models import ArticlePage
-from resources.models import Discipline, MaterialType, Platform
+from notices.models import ArticlePage, Tag
+from resources.models import Discipline, MaterialPage, MaterialType, Platform
 from search.services import TYPE_IDENTIFIERS
 from wagtail.admin.rich_text.editors.draftail import DraftailRichTextArea
 from wagtail.images import get_image_model
@@ -83,6 +83,231 @@ class WorkbenchContentTests(TestCase):
         return reverse(
             "workbench:content_create", args=[kind, self.containers[section, department].pk]
         )
+
+    def add_article(self, title, *, author, department="teaching", publish=False):
+        container = self.containers["chronicle", department]
+        page = container.add_child(
+            instance=ArticlePage(
+                title=title,
+                department=container.department,
+                owner=author,
+                live=False,
+                summary="摘要",
+                body=[("paragraph", "<p>正文</p>")],
+            )
+        )
+        revision = page.save_revision(user=author)
+        if publish:
+            revision.publish(user=author)
+            page.refresh_from_db()
+        return page
+
+    @override_settings(PEILIGO_ACCESS_LOG_PATH=None)
+    def test_content_lists_follow_department_filters_and_publication_order(self):
+        public = self.add_article("教务公开内容", author=self.teacher, publish=True)
+        foreign = self.add_article(
+            "学生处公开内容", author=self.admin, department="students", publish=True
+        )
+        draft = self.add_article("教务草稿", author=self.teacher)
+        public.get_latest_revision().publish(user=self.teacher)
+        apply_display_selection(public, carousel=True, campus_news=True)
+
+        self.client.force_login(self.teacher)
+        department = reverse("workbench:department_content")
+        self.assertEqual(
+            {row["page"].pk for row in self.client.get(department).context["rows"]},
+            {public.pk, draft.pk},
+        )
+        response = self.client.get(department, {"q": "教务", "status": "live"})
+        self.assertEqual([row["page"].pk for row in response.context["rows"]], [public.pk])
+        self.assertContains(response, reverse("workbench:content_archive", args=[public.pk]))
+        self.assertNotContains(response, "永久删除")
+        self.assertEqual(self.client.get(reverse("workbench:content")).status_code, 403)
+        home = self.client.get(reverse("workbench:teacher"))
+        self.assertContains(home, "首页轮播")
+        self.assertContains(home, "校园快讯")
+        self.assertEqual(home.context["draft_count"], 1)
+
+        self.client.force_login(self.admin)
+        management = reverse("workbench:content")
+        response = self.client.get(management, {"section": "chronicle", "type": "article"})
+        self.assertEqual(
+            [row["page"].pk for row in response.context["rows"]],
+            [public.pk, foreign.pk, draft.pk],
+        )
+        self.assertEqual(response.context["statistic"]["value"], 2)
+        response = self.client.get(management, {"section": "guide", "status": "live"})
+        self.assertEqual(response.context["rows"], [])
+        self.assertEqual(response.context["statistic"]["value"], 0)
+        dashboard = self.client.get(reverse("workbench:administrator"))
+        self.assertEqual(
+            [card["value"] for card in dashboard.context["summary_cards"]],
+            ["数据暂不可用", 2, 2],
+        )
+        self.assertContains(dashboard, "最近成功读取")
+        self.assertContains(dashboard, reverse("home_display_admin"))
+
+    def test_drafts_follow_latest_revision_author_and_department_scope(self):
+        admin_started = self.add_article("管理员先写", author=self.admin)
+        teacher_started = self.add_article("教师先写", author=self.teacher)
+        public = self.add_article("教师已发布", author=self.teacher, publish=True)
+        withdrawn = self.add_article("已撤下且无新修订", author=self.teacher, publish=True)
+        withdrawn.unpublish(user=self.teacher)
+        foreign = self.add_article("学生处草稿", author=self.admin, department="students")
+
+        admin_started.title = "教师接手续写"
+        admin_started.save_revision(user=self.teacher)
+        teacher_started.title = "管理员接手续写"
+        teacher_started.save_revision(user=self.admin)
+        public.title = "公开页面的草稿"
+        public.save_revision(user=self.admin)
+
+        drafts = reverse("workbench:drafts")
+        self.client.force_login(self.teacher)
+        response = self.client.get(drafts)
+        self.assertEqual(
+            {row["page"].pk for row in response.context["rows"]},
+            {admin_started.pk, teacher_started.pk, public.pk},
+        )
+        self.assertContains(response, "有未发布修改")
+
+        self.client.force_login(self.admin)
+        response = self.client.get(drafts)
+        self.assertEqual(
+            {row["page"].pk for row in response.context["rows"]},
+            {teacher_started.pk, public.pk, foreign.pk},
+        )
+        self.assertNotContains(self.client.get(reverse("workbench:publish")), "教师接手续写")
+
+    def test_search_matches_latest_fields_and_keeps_public_search_on_published_content(self):
+        container = self.containers["materials", "teaching"]
+        old_tag = Tag.objects.create(name="公开标签")
+        new_tag = Tag.objects.create(name="修订标签")
+        material = MaterialPage(
+            title="公开标题",
+            summary="公开摘要",
+            body=[("paragraph", "<p>公开正文</p>")],
+            discipline=Discipline.objects.create(name="公开学科"),
+            material_type=MaterialType.objects.create(name="讲义"),
+            department=container.department,
+            live=False,
+        )
+        material.tags.set([old_tag])
+        container.add_child(instance=material)
+        material.save_revision(user=self.teacher).publish(user=self.teacher)
+        material.refresh_from_db()
+
+        search = reverse("workbench:search")
+        self.client.force_login(self.teacher)
+        response = self.client.get(search, {"q": "公开标签 公开学科"})
+        self.assertEqual([row["page"].pk for row in response.context["rows"]], [material.pk])
+
+        material.title = "修订标题"
+        material.summary = "修订摘要"
+        material.body = [("paragraph", "<p>修订正文</p>")]
+        material.discipline = Discipline.objects.create(name="修订学科")
+        material.tags.set([new_tag])
+        material.save_revision(user=self.teacher)
+        foreign = self.add_article("修订标题（学生处）", author=self.admin, department="students")
+
+        for query in ("修订标题", "修订摘要", "修订正文", "修订标签", "修订学科"):
+            with self.subTest(query=query):
+                response = self.client.get(search, {"q": query})
+                self.assertEqual(
+                    [row["page"].pk for row in response.context["rows"]], [material.pk]
+                )
+                self.assertContains(response, "有未发布修改")
+                public_results = self.client.get(reverse("search"), {"q": query})
+                self.assertEqual(public_results.context["search_results"], [])
+        self.assertEqual(self.client.get(search, {"q": "公开摘要"}).context["rows"], [])
+        response = self.client.get(reverse("search"), {"q": "公开摘要 公开正文"})
+        self.assertEqual(response.context["search_results"], [material])
+        self.assertContains(response, "公开标题")
+
+        self.client.force_login(self.admin)
+        response = self.client.get(search, {"q": "修订标题"})
+        self.assertEqual(
+            {row["page"].pk for row in response.context["rows"]}, {material.pk, foreign.pk}
+        )
+        withdrawn = self.add_article("历史检索的撤下内容", author=self.admin, publish=True)
+        expired = self.add_article("历史检索的过期内容", author=self.admin, publish=True)
+        withdrawn.unpublish(user=self.admin)
+        expired.unpublish(set_expired=True, user=self.admin)
+        response = self.client.get(search, {"q": "历史检索"})
+        self.assertEqual(
+            {row["page"].pk: row["status"] for row in response.context["rows"]},
+            {withdrawn.pk: "已撤下", expired.pk: "已过期"},
+        )
+
+    def test_admin_bulk_actions_use_latest_revision_audit_and_confirm_deletion(self):
+        self.client.force_login(self.teacher)
+        self.client.post(
+            self.create_url(),
+            {
+                **article_data("教师勾选展示位的草稿", "draft"),
+                "carousel": "on",
+                "campus_news": "on",
+            },
+        )
+        first = ArticlePage.objects.get()
+        second = self.add_article("一起发布的草稿", author=self.teacher)
+        single = self.add_article("单篇删除的草稿", author=self.teacher)
+        bulk = reverse("workbench:content_bulk")
+        management = reverse("workbench:content")
+        selected = {"id": [first.pk, second.pk], "next": management}
+        delete = reverse("workbench:content_delete", args=[single.pk])
+
+        for action in ("publish", "unpublish", "archive", "delete"):
+            response = self.client.post(
+                bulk, {"confirm": "1"}, query_params={**selected, "action": action}
+            )
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.post(delete, {"confirm": "1"}).status_code, 403)
+        self.assertEqual(self.client.get(reverse("home_display_admin")).status_code, 403)
+
+        self.client.force_login(self.admin)
+        for action in ("publish", "unpublish", "archive"):
+            if action == "archive":
+                params = {**selected, "action": "publish"}
+                self.assertRedirects(
+                    self.client.post(bulk, {"confirm": "1"}, query_params=params), management
+                )
+            params = {**selected, "action": action}
+            response = self.client.get(bulk, params)
+            self.assertContains(response, first.title)
+            self.assertRedirects(
+                self.client.post(bulk, {"confirm": "1"}, query_params=params), management
+            )
+            first.refresh_from_db()
+            self.assertEqual(first.live, action == "publish")
+            self.assertEqual(
+                page_display_status(first),
+                {"carousel": action == "publish", "campus_news": action == "publish"},
+            )
+
+        response = self.client.get(management, {"status": "archived"})
+        self.assertEqual(
+            {row["page"].pk for row in response.context["rows"]}, {first.pk, second.pk}
+        )
+        self.assertContains(response, reverse("workbench:content_restore", args=[first.pk]))
+        self.assertTrue(
+            PageLogEntry.objects.filter(page=first, action=ARCHIVE_ACTION, user=self.admin).exists()
+        )
+
+        self.assertContains(self.client.get(delete), "确认永久删除")
+        self.assertContains(self.client.post(delete), "请确认此操作")
+        self.assertTrue(Page.objects.filter(pk=single.pk).exists())
+        self.assertRedirects(self.client.post(delete, {"confirm": "1"}), management)
+        self.assertFalse(Page.objects.filter(pk=single.pk).exists())
+
+        params = {**selected, "action": "delete"}
+        self.assertContains(self.client.get(bulk, params), "确认永久删除")
+        self.assertContains(self.client.post(bulk, query_params=params), "请确认此操作")
+        self.assertEqual(ArticlePage.objects.count(), 2)
+        self.assertRedirects(
+            self.client.post(bulk, {"confirm": "1"}, query_params=params), management
+        )
+        self.assertFalse(ArticlePage.objects.exists())
 
     def test_teacher_draft_preview_publish_and_restore(self):
         self.client.force_login(self.teacher)

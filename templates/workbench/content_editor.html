@@ -28,7 +28,7 @@
             <button class="plg-button plg-button-secondary" type="submit" name="action" value="preview" formtarget="_blank">预览当前编辑</button>
             <button class="plg-button plg-button-secondary" type="submit" name="action" value="draft">保存草稿</button>
             {% if can_publish %}
-                <button class="plg-button" type="submit" name="action" value="publish">{% if can_restore %}恢复发布{% else %}立即发布{% endif %}</button>
+                <button id="publish" class="plg-button" type="submit" name="action" value="publish">{% if can_restore %}恢复发布{% else %}立即发布{% endif %}</button>
             {% endif %}
         </div>
     </form>

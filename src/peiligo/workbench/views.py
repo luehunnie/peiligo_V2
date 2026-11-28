@@ -1,11 +1,5 @@
-from django.db.models import F, Q
 from django.shortcuts import redirect, render
-from notices.lifecycle import (
-    LIFECYCLE_DRAFT,
-    LIFECYCLE_EXPIRED,
-    LIFECYCLE_LIVE,
-    LIFECYCLE_UNPUBLISHED,
-)
+from django.utils import timezone
 from wagtail.admin.site_summary import SiteSummaryPanel
 from wagtail.admin.views.account import (
     AccountView as WagtailAccountView,
@@ -17,12 +11,9 @@ from wagtail.admin.views.account import (
 )
 from wagtail.users.models import UserProfile
 
-CONTENT_STATUS_LABELS = {
-    LIFECYCLE_DRAFT: "草稿",
-    LIFECYCLE_EXPIRED: "已过期",
-    LIFECYCLE_LIVE: "已发布",
-    LIFECYCLE_UNPUBLISHED: "已撤下",
-}
+from .content import draft_pages
+from .listings import RECENT_ORDER, content_rows, listing_pages
+from .metrics import count_new_content_today, count_readable_content, read_rolling_pv
 
 
 def home(request):
@@ -31,28 +22,42 @@ def home(request):
 
 
 def administrator(request):
+    pv = read_rolling_pv()
+    pv_card = {"label": "滚动 24 小时 PV", "value": pv.count}
+    if pv.count is None:
+        recent = (
+            timezone.localtime(pv.last_success_at).strftime("%Y-%m-%d %H:%M")
+            if pv.last_success_at
+            else "暂无记录"
+        )
+        pv_card.update(value="数据暂不可用", detail=f"最近成功读取 {recent}")
     return render(
         request,
         "workbench/administrator.html",
-        {"page_title": "管理员工作台", "site_summary": SiteSummaryPanel(request)},
+        {
+            "page_title": "管理员工作台",
+            "summary_cards": [
+                pv_card,
+                {"label": "当前可读内容", "value": count_readable_content()},
+                {"label": "今日新增内容", "value": count_new_content_today()},
+            ],
+            "site_summary": SiteSummaryPanel(request),
+        },
     )
 
 
 def teacher(request):
-    pages = request.workbench.content_pages()
-    latest = pages.specific().order_by(F("latest_revision_created_at").desc(nulls_last=True), "-pk")
-    items = [
-        (page, CONTENT_STATUS_LABELS[page.lifecycle_state])
-        for page in latest[:10]
-    ]
-    drafts = pages.filter(
-        Q(live=True, has_unpublished_changes=True)
-        | Q(live=False, first_published_at__isnull=True)
-    ).count()
+    access = request.workbench
+    latest = listing_pages(access.content_pages().order_by(*RECENT_ORDER))[:10]
     return render(
         request,
         "workbench/teacher.html",
-        {"page_title": "教师工作台", "recent_content": items, "draft_count": drafts},
+        {
+            "page_title": "教师工作台",
+            "rows": content_rows(latest, access),
+            "draft_count": draft_pages(access).count(),
+            "empty_text": "本部门还没有内容。",
+        },
     )
 
 

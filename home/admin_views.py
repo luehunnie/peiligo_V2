@@ -46,6 +46,7 @@ def home_display_admin(request):
         request,
         "home/admin_display.html",
         {
+            "page_title": "首页运营",
             "queues": [(slot.label, queues[slot]) for slot in HomeDisplayEntry.Slot],
             "history_page": history_page,
         },

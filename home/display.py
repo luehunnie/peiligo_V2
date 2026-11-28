@@ -71,11 +71,15 @@ def page_display_status(page):
     status = dict.fromkeys(Slot.values, False)
     if not page.pk or not supports_display(page):
         return status
-    now = timezone.now()
-    _, readable = _home_querysets(_default_home(), now)
-    for slot in active_entries(readable, now).filter(page=page).values_list("slot", flat=True):
+    for _, slot in page_display_slots([page.pk]):
         status[slot] = True
     return status
+
+
+def page_display_slots(page_ids):
+    now = timezone.now()
+    _, readable = _home_querysets(_default_home(), now)
+    return active_entries(readable, now).filter(page_id__in=page_ids).values_list("page_id", "slot")
 
 
 def _archive_elapsed(entries, now):

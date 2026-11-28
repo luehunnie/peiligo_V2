@@ -4,7 +4,7 @@ from wagtail.admin.auth import require_admin_access
 from wagtail.admin.views.home import HomeView
 from wagtail.utils.urlpatterns import decorate_urlpatterns
 
-from . import content, media, views
+from . import content, governance, listings, media, views
 from .choosers import ExternalLinkChooser, chooser_urls
 
 app_name = "workbench"
@@ -15,6 +15,12 @@ urlpatterns = [
     path("teacher/", views.teacher, name="teacher"),
     path("publish/", content.publish, name="publish"),
     path("publish/<slug:kind>/<int:container_id>/", content.create, name="content_create"),
+    path("content/", listings.content, name="content"),
+    path("department-content/", listings.department_content, name="department_content"),
+    path("drafts/", listings.drafts, name="drafts"),
+    path("search/", listings.search, name="search"),
+    path("content/bulk/", governance.bulk, name="content_bulk"),
+    path("content/<int:pk>/delete/", governance.delete, name="content_delete"),
     path("content/<int:pk>/edit/", content.edit, name="content_edit"),
     path("content/<int:pk>/preview/", content.preview, name="content_preview"),
     path("content/<int:pk>/unpublish/", content.unpublish, name="content_unpublish"),

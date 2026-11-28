@@ -1,32 +1,59 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
 from home.display import apply_display_selection, page_display_status, supports_display
-from notices.lifecycle import LIFECYCLE_UNPUBLISHED
+from notices.lifecycle import (
+    LIFECYCLE_DRAFT,
+    LIFECYCLE_EXPIRED,
+    LIFECYCLE_LIVE,
+    LIFECYCLE_UNPUBLISHED,
+)
 from search.services import TYPE_IDENTIFIERS, TYPE_LABELS
 from wagtail.models import PageLogEntry
 
 from .content_forms import DISPLAY_FIELDS, DisplaySelectionForm, content_panel
-from .views import CONTENT_STATUS_LABELS
 
 ARCHIVE_ACTION = "workbench.archive"
 RESTORE_ACTION = "workbench.restore"
 DISPLAY_SELECTION_KEY = "workbench_display_selection"
+LIFECYCLE_ARCHIVED = "archived"
+CONTENT_STATUS_LABELS = {
+    LIFECYCLE_DRAFT: "草稿",
+    LIFECYCLE_LIVE: "已发布",
+    LIFECYCLE_UNPUBLISHED: "已撤下",
+    LIFECYCLE_ARCHIVED: "已归档",
+    LIFECYCLE_EXPIRED: "已过期",
+}
+
+NEVER_PUBLISHED = Q(live=False, expired=False, first_published_at__isnull=True)
+# Wagtail marks a page as having changes even when unpublishing its current revision.
+PENDING_REVISION = Q(has_unpublished_changes=True, latest_revision__isnull=False) & (
+    Q(live=True)
+    | Q(last_published_at__isnull=True)
+    | Q(latest_revision_created_at__gt=F("last_published_at"))
+)
+DRAFT_CONTENT = NEVER_PUBLISHED | PENDING_REVISION
 
 
 def draft_pages(access):
-    pages = (
-        access.content_pages()
-        .filter(has_unpublished_changes=True)
-        .filter(Q(live=True) | Q(first_published_at__isnull=True))
-    )
+    pages = access.content_pages().filter(DRAFT_CONTENT)
     if access.is_admin:
-        pages = pages.filter(Q(owner=access.user) | Q(latest_revision__user=access.user))
+        pages = pages.filter(latest_revision__user=access.user)
     return pages
+
+
+def latest_removal_action(page_id):
+    return (
+        PageLogEntry.objects.filter(
+            page_id=page_id, action__in=(ARCHIVE_ACTION, "wagtail.unpublish")
+        )
+        .order_by("-timestamp", "-pk")
+        .values("action")[:1]
+    )
 
 
 def creation_choices(request, model):
@@ -68,15 +95,26 @@ def scoped_page(request, pk, *, action="change"):
 def content_status(page):
     state = page.lifecycle_state
     if state == LIFECYCLE_UNPUBLISHED:
-        action = (
-            PageLogEntry.objects.filter(page=page, action__in=(ARCHIVE_ACTION, "wagtail.unpublish"))
-            .order_by("-timestamp", "-pk")
-            .values_list("action", flat=True)
-            .first()
-        )
-        if action == ARCHIVE_ACTION:
-            return "已归档"
+        removal = latest_removal_action(page.pk).values_list("action", flat=True).first()
+        if removal == ARCHIVE_ACTION:
+            state = LIFECYCLE_ARCHIVED
     return CONTENT_STATUS_LABELS[state]
+
+
+def draft_display_selection(page):
+    if (
+        page
+        and page.has_unpublished_changes
+        and page.latest_revision_id
+        and (
+            page.last_published_at is None
+            or page.latest_revision_created_at > page.last_published_at
+        )
+    ):
+        saved = page.latest_revision.content.get(DISPLAY_SELECTION_KEY, {})
+        if saved.get("state") == page.lifecycle_state:
+            return saved["slots"]
+    return {}
 
 
 @require_http_methods(["GET", "POST"])
@@ -149,23 +187,10 @@ def editor(request, draft, parent, *, page=None, can_publish, can_restore=False,
         form.scope_media(access)
     display = None
     if supports_display(draft):
-        selection = {}
-        if (
-            page
-            and page.has_unpublished_changes
-            and page.latest_revision_id
-            and (
-                page.last_published_at is None
-                or page.latest_revision_created_at > page.last_published_at
-            )
-        ):
-            saved = page.latest_revision.content.get(DISPLAY_SELECTION_KEY, {})
-            if saved.get("state") == page.lifecycle_state:
-                selection = saved["slots"]
         display = DisplaySelectionForm(
             request.POST if submitted else None,
             status=page_display_status(draft),
-            draft_selection=selection,
+            draft_selection=draft_display_selection(page),
         )
     elif submitted and DISPLAY_FIELDS.keys() & request.POST.keys():
         return HttpResponseBadRequest("该内容类型无法加入首页展示。")
@@ -218,13 +243,21 @@ def save_revision(request, edited, parent, page, action, slots, can_restore):
         parent.add_child(instance=edited)
     revision = edited.save_revision(user=request.user, log_action=True, clean=False)
     if action == "publish":
-        revision.publish(user=request.user, log_action=RESTORE_ACTION if can_restore else True)
-        if slots:
-            apply_display_selection(edited, **slots)
+        publish_content_revision(edited, revision, request.user, slots, restoring=can_restore)
     elif slots:
         revision.content[DISPLAY_SELECTION_KEY] = {"state": edited.lifecycle_state, "slots": slots}
         revision.save(update_fields=["content"])
     return revision
+
+
+def publish_content_revision(page, revision, user, slots, *, restoring):
+    revision.publish(user=user, log_action=RESTORE_ACTION if restoring else True)
+    if slots:
+        apply_display_selection(page, **slots)
+
+
+def unpublish_content(page, user, *, archive):
+    page.unpublish(user=user, log_action=ARCHIVE_ACTION if archive else True)
 
 
 @require_safe
@@ -244,7 +277,7 @@ def unpublish(request, pk, archive=False):
         raise PermissionDenied
     label = "归档" if archive else "撤下"
     if request.method == "POST":
-        page.unpublish(user=request.user, log_action=ARCHIVE_ACTION if archive else True)
+        unpublish_content(page, request.user, archive=archive)
         messages.success(request, f"已{label}「{page.title}」")
         return redirect("workbench:content_edit", pk=pk)
     return render(

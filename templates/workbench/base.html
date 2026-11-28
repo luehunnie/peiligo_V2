@@ -21,15 +21,12 @@
         {% include "workbench/sidebar.html" %}
         <div class="plg-workspace">
             <header class="plg-toolbar">
-                <div class="plg-toolbar-search">{% block top_search %}
-                    {% url "workbench:search" as search_url %}
-                    {% if search_url %}
-                        <form action="{{ search_url }}" role="search" class="plg-search">
-                            <input name="q" type="search" aria-label="搜索内容" placeholder="搜索内容">
-                            <button type="submit" class="plg-icon-button" aria-label="搜索">{% icon name="search" %}</button>
-                        </form>
-                    {% endif %}
-                {% endblock %}</div>
+                <div class="plg-toolbar-search">
+                    <form action="{% url 'workbench:search' %}" role="search" class="plg-search">
+                        <input name="q" type="search" value="{{ search_query }}" aria-label="搜索内容" placeholder="搜索内容" required>
+                        <button type="submit" class="plg-icon-button" aria-label="搜索">{% icon name="search" %}</button>
+                    </form>
+                </div>
                 <a class="plg-account-link" href="{% url 'workbench:account' %}">
                     <span class="plg-account-icon">{% icon name="user" %}</span>
                     {{ request.user.get_full_name|default:request.user.get_username }}

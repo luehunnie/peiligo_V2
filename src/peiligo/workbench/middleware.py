@@ -14,7 +14,9 @@ PUBLIC_ADMIN_VIEWS = {
     "wagtailadmin_sprite",
 }
 
-ADMIN_ONLY_WORKBENCH_VIEWS = {"administrator", "content", "homepage", "native", "system", "users"}
+ADMIN_ONLY_WORKBENCH_VIEWS = {
+    "administrator", "content", "content_bulk", "content_delete", "native", "system", "users"
+}
 
 
 class WorkbenchAccessMiddleware:
@@ -39,7 +41,7 @@ class WorkbenchAccessMiddleware:
         if match.namespaces[:1] == ["workbench"]:
             if not access.is_admin and match.url_name in ADMIN_ONLY_WORKBENCH_VIEWS:
                 raise PermissionDenied
-            if access.is_admin and match.url_name == "teacher":
+            if access.is_admin and match.url_name in {"teacher", "department_content"}:
                 raise PermissionDenied
         elif not access.is_admin and match.view_name != "passwordgate_change":
             raise PermissionDenied
