@@ -6,6 +6,8 @@ from unittest.mock import patch
 
 import pytest
 from departments.models import Department, DepartmentContainerPage
+from django.core.cache import caches
+from django.core.cache.backends.filebased import FileBasedCache
 from django.core.management import call_command
 from django.utils import timezone
 from guides.models import GuideCategory, GuidePage
@@ -24,9 +26,10 @@ from peiligo.workbench.metrics import (
 @pytest.fixture
 def access_log(tmp_path, settings):
     settings.CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            "LOCATION": str(tmp_path),
+        "default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"},
+        "workbench_metrics": {
+            **settings.CACHES["workbench_metrics"],
+            "LOCATION": tmp_path / "cache",
         },
     }
     path = tmp_path / "access.log"
@@ -82,7 +85,7 @@ def test_rolling_pv_counts_public_html_across_rotations(access_log):
     assert result.last_success_at == now
 
 
-def test_rolling_pv_recovers_after_unreadable_log(access_log):
+def test_rolling_pv_recovers_after_unreadable_log(access_log, settings):
     now = datetime(2026, 11, 28, 10, tzinfo=UTC)
     with patch("django.utils.timezone.now", return_value=now):
         missing = read_rolling_pv()
@@ -90,6 +93,9 @@ def test_rolling_pv_recovers_after_unreadable_log(access_log):
         assert missing.last_success_at is None
         access_log.write_text(_log_entry("28/Nov/2026:18:00:00 +0800", "/"), encoding="utf-8")
         assert read_rolling_pv().count == 1
+
+    cache_settings = settings.CACHES["workbench_metrics"]
+    caches["workbench_metrics"] = FileBasedCache(cache_settings["LOCATION"], cache_settings)
 
     rotation = access_log.with_name("access.log.1")
     rotation.mkdir()

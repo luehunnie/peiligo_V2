@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from departments.models import DepartmentContainerPage
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import caches
 from django.db.models import Q
 from django.utils import timezone
 from home.models import SectionPage
@@ -64,8 +64,9 @@ def count_new_content_today(section_slug: str | None = None) -> int:
 
 def read_rolling_pv() -> RollingPV:
     """Read public HTML PV on demand. A count of None indicates an unavailable source."""
+    pv_cache = caches["workbench_metrics"]
     if not settings.PEILIGO_ACCESS_LOG_PATH:
-        return RollingPV(None, cache.get(_LAST_PV_SUCCESS))
+        return RollingPV(None, pv_cache.get(_LAST_PV_SUCCESS))
 
     active = Path(settings.PEILIGO_ACCESS_LOG_PATH)
     end = timezone.now()
@@ -73,10 +74,10 @@ def read_rolling_pv() -> RollingPV:
     try:
         count = sum(_count_log(path, start, end) for path in _log_files(active, start))
     except (OSError, ValueError, EOFError, zlib.error):
-        return RollingPV(None, cache.get(_LAST_PV_SUCCESS))
+        return RollingPV(None, pv_cache.get(_LAST_PV_SUCCESS))
 
     last_success_at = timezone.now()
-    cache.set(_LAST_PV_SUCCESS, last_success_at, timeout=None)
+    pv_cache.set(_LAST_PV_SUCCESS, last_success_at, timeout=None)
     return RollingPV(count, last_success_at)
 
 

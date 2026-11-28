@@ -19,6 +19,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from django.conf import global_settings
 
 # M1: src/ layout — PROJECT_DIR = src/peiligo, BASE_DIR = repo root.
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -272,6 +273,13 @@ MEDIA_ROOT = os.environ.get("MEDIA_ROOT") or (BASE_DIR / "media")
 MEDIA_URL = "/media/"
 
 PEILIGO_ACCESS_LOG_PATH = os.environ.get("PEILIGO_ACCESS_LOG_PATH")
+CACHES = {
+    **global_settings.CACHES,
+    "workbench_metrics": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": BASE_DIR / ".artifacts" / "workbench-metrics-cache",
+    },
+}
 
 # Default storage settings
 # See https://docs.djangoproject.com/en/5.2/ref/settings/#std-setting-STORAGES
