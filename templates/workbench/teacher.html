@@ -1,0 +1,47 @@
+{% extends "workbench/base.html" %}
+{% load wagtailadmin_tags %}
+
+{% block page_actions %}
+    {% url "workbench:publish" as publish_url %}
+    {% if publish_url %}
+        <a class="plg-button" href="{{ publish_url }}">{% icon name="plus" %} 新建内容</a>
+    {% else %}
+        <button class="plg-button" type="button" disabled>{% icon name="plus" %} 新建内容</button>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="plg-teacher-overview">
+        <div>
+            <span class="plg-muted">所属部门</span>
+            <h2>{{ request.workbench.department.name }}</h2>
+        </div>
+        <dl class="plg-draft-count">
+            <dt>草稿</dt>
+            <dd>{{ draft_count }}</dd>
+        </dl>
+    </div>
+
+    <section id="department-content" class="plg-panel plg-content-list" aria-labelledby="department-title">
+        <div class="plg-panel-heading">
+            <h2 id="department-title">本部门内容</h2>
+            <span class="plg-muted">最近修改</span>
+        </div>
+        <ul class="plg-rows">
+            {% for page, status in recent_content %}
+                <li class="plg-content-row">
+                    <div>
+                        <span class="plg-section-tag plg-tone-{{ page.section_slug }}">{{ page.section_title }}</span>
+                        <h3>{{ page.title }}</h3>
+                        {% if page.latest_revision_created_at %}
+                            <time class="plg-muted" datetime="{{ page.latest_revision_created_at|date:'c' }}">{{ page.latest_revision_created_at|date:"Y-m-d H:i" }}</time>
+                        {% endif %}
+                    </div>
+                    <span class="plg-status{% if page.live %} plg-tone-guide{% endif %}">{{ status }}</span>
+                </li>
+            {% empty %}
+                <li class="plg-empty">本部门还没有内容。</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

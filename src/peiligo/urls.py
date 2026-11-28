@@ -17,6 +17,7 @@ _SECTION_ARCHIVE_SLUGS = "|".join(section["slug"] for section in SECTIONS)
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
+    path("admin/", include("peiligo.workbench.urls")),
     path("admin/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
     path("search/", search_views.search, name="search"),

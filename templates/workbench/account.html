@@ -1,0 +1,25 @@
+{% extends "workbench/base.html" %}
+
+{% block content %}
+    <form method="post" enctype="multipart/form-data" class="plg-form">
+        {% csrf_token %}
+        {% for tab, panels in panels_by_tab.items %}
+            {% for panel in panels %}
+                <section class="plg-panel plg-form-section">
+                    <h2>{{ panel.title }}</h2>
+                    {{ panel.render }}
+                </section>
+            {% endfor %}
+        {% endfor %}
+        <button class="plg-button" type="submit">保存设置</button>
+    </form>
+    {% if request.workbench.is_admin %}
+        <details class="plg-recovery">
+            <summary>维护工具</summary>
+            <a href="{% url 'workbench:native' %}">Wagtail 原生后台</a>
+            {% for item in menu_items %}
+                <a href="{{ item.url }}">{{ item.label }}</a>
+            {% endfor %}
+        </details>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,148 @@
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import register_converter
+from django.views.decorators.http import require_http_methods, require_safe
+from wagtail.documents import get_document_model
+from wagtail.documents.forms import get_document_form
+from wagtail.documents.permissions import permission_policy as document_permissions
+from wagtail.images import get_image_model
+from wagtail.images.forms import get_image_form
+from wagtail.images.permissions import permission_policy as image_permissions
+from wagtail.log_actions import log
+
+from departments.permissions import department_media_collections
+
+MEDIA_KINDS = {
+    "images": ("图片", get_image_model, get_image_form, image_permissions, "wagtailimages"),
+    "documents": ("文档", get_document_model, get_document_form, document_permissions, "wagtaildocs"),
+}
+
+
+class MediaKindConverter:
+    regex = "images|documents"
+
+    def to_python(self, value):
+        return value
+
+    def to_url(self, value):
+        return value
+
+
+register_converter(MediaKindConverter, "media_kind")
+
+
+def media_queryset(access, kind, action="change"):
+    policy = MEDIA_KINDS[kind][3]
+    assets = policy.instances_user_has_permission_for(access.user, action)
+    if access.department is not None:
+        assets = assets.filter(collection__in=department_media_collections(access.department))
+    return assets
+
+
+@require_safe
+def home(request):
+    if not request.workbench.is_admin:
+        return redirect("workbench:media_list", kind="images")
+    return render(
+        request,
+        "workbench/links.html",
+        {
+            "page_title": "媒体资源",
+            "links": (
+                ("图片", "管理全站图片", "image", "wagtailimages:index"),
+                ("文档", "管理全站文档", "doc-full", "wagtaildocs:index"),
+            ),
+        },
+    )
+
+
+@require_safe
+def list_assets(request, kind):
+    label, _, _, policy, native_url = MEDIA_KINDS[kind]
+    access = request.workbench
+    if access.is_admin:
+        return redirect(f"{native_url}:index")
+
+    collections = department_media_collections(access.department)
+    assets = media_queryset(access, kind).order_by("-created_at", "-pk")
+    query = request.GET.get("q", "").strip()
+    if query:
+        assets = assets.filter(title__icontains=query)
+    can_add = policy.collections_user_has_permission_for(access.user, "add").filter(
+        pk__in=collections.values("pk")
+    ).exists()
+    return render(
+        request,
+        "workbench/media_list.html",
+        {
+            "page_title": "媒体资源",
+            "active_section": "workbench:media",
+            "kind": kind,
+            "label": label,
+            "query": query,
+            "assets": Paginator(assets, 20).get_page(request.GET.get("page")),
+            "can_add": can_add,
+        },
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def edit_asset(request, kind, pk=None):
+    label, get_model, get_form, policy, native_url = MEDIA_KINDS[kind]
+    access = request.workbench
+    if access.is_admin:
+        if pk is None:
+            return redirect(f"{native_url}:add")
+        return redirect(f"{native_url}:edit", pk)
+
+    adding = pk is None
+    model = get_model()
+    if adding:
+        allowed = policy.collections_user_has_permission_for(access.user, "add")
+        collection = get_object_or_404(
+            department_media_collections(access.department), pk__in=allowed.values("pk")
+        )
+        asset = model(collection=collection, uploaded_by_user=access.user)
+    else:
+        asset = get_object_or_404(media_queryset(access, kind).select_related("collection"), pk=pk)
+
+    submitted = request.method == "POST"
+    if submitted and request.POST.get("collection", str(asset.collection_id)) != str(
+        asset.collection_id
+    ):
+        return HttpResponseForbidden()
+
+    form = get_form(model)(
+        request.POST if submitted else None,
+        request.FILES if submitted else None,
+        user=access.user,
+        instance=asset,
+    )
+    # Wagtail's save uses the single allowed collection when the form omits that field.
+    form.collections = (asset.collection,)
+    fields = {"title", "tags", "default_alt_text", "file"} if adding else {
+        "title", "tags", "default_alt_text"
+    }
+    for field in form.fields.keys() - fields:
+        del form.fields[field]
+
+    if submitted and form.is_valid():
+        asset = form.save()
+        log(asset, "wagtail.create" if adding else "wagtail.edit")
+        messages.success(request, f"已保存{label}「{asset.title}」")
+        return redirect("workbench:media_list", kind=kind)
+
+    return render(
+        request,
+        "workbench/media_form.html",
+        {
+            "page_title": f"{'上传' if adding else '编辑'}{label}",
+            "active_section": "workbench:media",
+            "kind": kind,
+            "asset": asset,
+            "form": form,
+            "media": form.media,
+        },
+    )

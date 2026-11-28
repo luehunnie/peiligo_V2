@@ -1,0 +1,55 @@
+{% extends "wagtailadmin/admin_base.html" %}
+{% load static wagtailadmin_tags %}
+
+{% block branding_title %}Peiligo{% endblock %}
+{% block titletag %}{{ page_title }}{% endblock %}
+{% block bodyclass %}plg-workbench{% endblock %}
+{% block branding_favicon %}
+    <link rel="icon" href="{% static 'img/peiligo-school-logo.png' %}">
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/workbench.css' %}">
+    {{ media.css }}
+{% endblock %}
+{% block extra_js %}
+    {{ media.js }}
+    <script src="{% static 'js/workbench.js' %}" defer></script>
+{% endblock %}
+
+{% block furniture %}
+    <div class="plg-shell" data-sidebar-user="{{ request.user.pk }}">
+        {% include "workbench/sidebar.html" %}
+        <div class="plg-workspace">
+            <header class="plg-toolbar">
+                <div class="plg-toolbar-search">{% block top_search %}
+                    {% url "workbench:search" as search_url %}
+                    {% if search_url %}
+                        <form action="{{ search_url }}" role="search" class="plg-search">
+                            <input name="q" type="search" aria-label="搜索内容" placeholder="搜索内容">
+                            <button type="submit" class="plg-icon-button" aria-label="搜索">{% icon name="search" %}</button>
+                        </form>
+                    {% endif %}
+                {% endblock %}</div>
+                <a class="plg-account-link" href="{% url 'workbench:account' %}">
+                    <span class="plg-account-icon">{% icon name="user" %}</span>
+                    {{ request.user.get_full_name|default:request.user.get_username }}
+                </a>
+            </header>
+            <main class="plg-main" id="main" tabindex="-1">
+                {% if messages %}
+                    <ul class="plg-messages" role="status">
+                        {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                <header class="plg-page-header">
+                    <div>
+                        <h1>{{ page_title }}</h1>
+                        {% if page_subtitle %}<p>{{ page_subtitle }}</p>{% endif %}
+                    </div>
+                    <div class="plg-page-actions">{% block page_actions %}{% endblock %}</div>
+                </header>
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+{% endblock %}

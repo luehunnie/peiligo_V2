@@ -1,13 +1,9 @@
-{% extends "wagtailadmin/base.html" %}
+{% extends "workbench/base.html" %}
 {% load i18n %}
 
-{% block titletag %}设置新密码{% endblock %}
-
 {% block content %}
-    {% include "wagtailadmin/shared/header.html" with title=page_title subtitle=page_subtitle icon_name="lock" %}
-
-    <div class="nice-padding">
-        <form method="post" novalidate>
+    <div class="plg-form">
+        <form method="post" class="plg-panel plg-form-section" novalidate>
             {% csrf_token %}
             {% if form.non_field_errors %}
                 <ul class="errorlist">
@@ -15,7 +11,7 @@
                 </ul>
             {% endif %}
             {% for field in form %}
-                <div class="w-field" style="max-width: 28rem; margin-bottom: 1.25rem;">
+                <div class="w-field">
                     <label class="w-field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
                     {{ field }}
                     {% if field.errors %}
@@ -25,7 +21,7 @@
                     {% endif %}
                 </div>
             {% endfor %}
-            <button type="submit" class="button">{% trans "保存新密码" %}</button>
+            <button type="submit" class="plg-button">{% trans "保存新密码" %}</button>
         </form>
     </div>
 {% endblock %}
