@@ -1,0 +1,10 @@
+[Unit]
+Description=Expire Peiligo pages
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec peiligo-aliyun-web-1 /usr/bin/timeout --kill-after=5s 90s python manage.py expire_pages
+TimeoutStartSec=110s
+Nice=10
