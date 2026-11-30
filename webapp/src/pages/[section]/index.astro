@@ -142,13 +142,6 @@ const sectionUrl = `/${slug}/`;
           <SectionIcon slug={slug} />
           <h1 id="cat-title">{pageTitle}</h1>
           <p class="ls-intro">{sectionPositioning(slug)}</p>
-          <p class="archive-entry">
-            <a href={list.section.archive_url}>
-              <span class="archive-title">{list.section.title}·历史归档</span>
-              <span class="archive-compact">查看归档 <span aria-hidden="true">›</span></span>
-            </a>
-            <span class="archive-title">（含已过有效期内容）</span>
-          </p>
           <p class="ls-count">
             共 <strong>{list.pagination.total}</strong> 条
           </p>
@@ -222,6 +215,13 @@ const sectionUrl = `/${slug}/`;
             </ul>
           </div>
         )}
+        <p class="archive-entry">
+          <a href={list.section.archive_url}>
+            <span class="archive-title">{list.section.title}·历史归档</span>
+            <span class="archive-compact">查看归档 <span aria-hidden="true">›</span></span>
+          </a>
+          <span class="archive-title">（含已过有效期内容）</span>
+        </p>
       </Fragment>
     ) : (
       // 列表失败且无陈旧版本可回退（F08 统一失败态；HTTP 500 已在前置区设定）
@@ -272,8 +272,9 @@ const sectionUrl = `/${slug}/`;
   }
 
   .archive-entry {
-    margin: 10px 0 0;
+    margin: 16px 0 0;
     font-size: 13.5px;
+    text-align: center;
   }
 
   .archive-entry a {
@@ -297,9 +298,6 @@ const sectionUrl = `/${slug}/`;
   @media (max-width: 760px) {
     .ls-head {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      column-gap: 8px;
       padding-top: 0;
       text-align: left;
     }
@@ -314,10 +312,7 @@ const sectionUrl = `/${slug}/`;
     }
 
     .archive-entry {
-      grid-column: 2;
-      grid-row: 1;
-      margin: 0;
-      white-space: nowrap;
+      margin-top: 8px;
     }
 
     .archive-compact {
@@ -329,19 +324,13 @@ const sectionUrl = `/${slug}/`;
       font-weight: 700;
     }
 
-    .ls-intro,
-    .ls-count,
-    .ls-head form {
-      grid-column: 1 / -1;
-    }
-
     .ls-intro {
       margin: 4px 0 0;
       font-size: 13px;
     }
 
     .ls-count {
-      grid-row: 4;
+      order: 1;
       margin: 8px 0 0;
       font-size: 12px;
     }

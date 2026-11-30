@@ -16,6 +16,7 @@ const isHome = Astro.url.pathname === "/";
       <img
         class="brand-logo logo-light"
         src="/img/peiligo-logo-light.svg"
+        data-animated-src="/img/peiligo-admin-logo-animated-light.svg"
         width="38"
         height="38"
         alt=""
@@ -23,6 +24,7 @@ const isHome = Astro.url.pathname === "/";
       <img
         class="brand-logo logo-dark"
         src="/img/peiligo-logo-dark.svg"
+        data-animated-src="/img/peiligo-admin-logo-animated-dark.svg"
         width="38"
         height="38"
         alt=""
@@ -98,6 +100,8 @@ const isHome = Astro.url.pathname === "/";
     </div>
   </div>
 </header>
+
+<script is:inline type="module" src="/brand-logo.js"></script>
 
 <style>
   .site-header {
