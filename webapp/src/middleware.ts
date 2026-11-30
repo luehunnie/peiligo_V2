@@ -14,7 +14,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     if (!response.headers.has(name)) {
-      response.headers.set(name, value);
+      response.headers.set(
+        name,
+        import.meta.env.DEV && name === "content-security-policy"
+          ? `${value}; style-src-elem 'self' 'unsafe-inline'`
+          : value,
+      );
     }
   }
   if (
