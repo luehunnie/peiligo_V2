@@ -24,8 +24,8 @@
         <div class="plg-splash__stage">
             <div class="plg-splash__logo-wrap">
                 <span class="plg-splash__ring" aria-hidden="true"></span>
-                <img class="plg-splash__logo plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" width="156" height="129" alt="">
-                <img class="plg-splash__logo plg-logo-img--dark" src="{% static 'img/peiligo-admin-logo-dark.svg' %}" width="156" height="129" alt="">
+                <img class="plg-splash__logo plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" data-animated-src="{% static 'img/peiligo-admin-logo-animated-light.svg' %}" width="156" height="156" alt="">
+                <img class="plg-splash__logo plg-logo-img--dark" src="{% static 'img/peiligo-admin-logo-dark.svg' %}" data-animated-src="{% static 'img/peiligo-admin-logo-animated-dark.svg' %}" width="156" height="156" alt="">
             </div>
             <div class="plg-splash__copy">
                 <span class="plg-splash__brand">Peiligo<span class="plg-brand__dot">.</span></span>
@@ -52,6 +52,9 @@
             if (nav && nav.type === "reload") {
                 el.classList.add("plg-splash--active");
                 document.documentElement.classList.add("plg-has-splash");
+                el.querySelectorAll("[data-animated-src]").forEach(function (logo) {
+                    logo.src = logo.dataset.animatedSrc;
+                });
             }
         })();
     </script>

@@ -8,6 +8,7 @@
     const loader = document.querySelector("[data-plg-login-loader]");
     if (!form || !loader) return;
 
+    const logos = loader.querySelectorAll("[data-animated-src]");
     let submitting = false;
 
     window.addEventListener("pageshow", (event) => {
@@ -15,6 +16,7 @@
         submitting = false;
         loader.classList.remove("plg-login-loader--active");
         loader.setAttribute("aria-hidden", "true");
+        logos.forEach((logo) => logo.removeAttribute("src"));
         sessionStorage.removeItem(LOGIN_ENTERING_KEY);
     });
 
@@ -39,6 +41,9 @@
         sessionStorage.setItem(LOGIN_ENTERING_KEY, "1");
         loader.classList.add("plg-login-loader--active");
         loader.setAttribute("aria-hidden", "false");
+        logos.forEach((logo) => {
+            logo.src = logo.dataset.animatedSrc;
+        });
 
         window.setTimeout(() => {
             HTMLFormElement.prototype.submit.call(form);
