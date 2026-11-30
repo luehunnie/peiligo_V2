@@ -16,15 +16,17 @@ const isHome = Astro.url.pathname === "/";
       <img
         class="brand-logo logo-light"
         src="/img/peiligo-logo-light.svg"
+        data-animated-src="/img/peiligo-admin-logo-animated-light.svg"
         width="38"
-        height="31"
+        height="38"
         alt=""
       />
       <img
         class="brand-logo logo-dark"
         src="/img/peiligo-logo-dark.svg"
+        data-animated-src="/img/peiligo-admin-logo-animated-dark.svg"
         width="38"
-        height="31"
+        height="38"
         alt=""
       />
       {/* prettier-ignore */}
@@ -99,6 +101,8 @@ const isHome = Astro.url.pathname === "/";
   </div>
 </header>
 
+<script is:inline type="module" src="/brand-logo.js"></script>
+
 <style>
   .site-header {
     position: sticky;
@@ -132,13 +136,9 @@ const isHome = Astro.url.pathname === "/";
 
   .brand .brand-logo {
     width: 38px;
-    height: 31px;
+    height: 38px;
     object-fit: contain;
     flex: none;
-  }
-
-  .brand .logo-dark {
-    filter: brightness(0.92) saturate(0.94);
   }
 
   .wordmark {
@@ -357,7 +357,7 @@ const isHome = Astro.url.pathname === "/";
 
     .home-header .brand .brand-logo {
       width: 30px;
-      height: 25px;
+      height: 30px;
     }
 
     .home-header .wordmark {

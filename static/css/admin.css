@@ -172,7 +172,7 @@
     justify-content: center;
     flex: none;
     width: 34px;
-    height: 28px;
+    height: 34px;
 }
 
 .plg-brand__emblem img {
@@ -314,7 +314,7 @@
 
 .login-logo .plg-brand__emblem {
     width: 54px;
-    height: 44px;
+    height: 54px;
 }
 
 .login-logo .plg-brand__name {
@@ -413,7 +413,7 @@
     display: grid;
     place-items: center;
     width: 156px;
-    height: 129px;
+    height: 156px;
 }
 
 .plg-login-loader__ring {
@@ -429,10 +429,9 @@
 .plg-login-loader__logo {
     position: relative;
     width: 156px;
-    height: 129px;
+    height: 156px;
     object-fit: contain;
     filter: var(--plg-loader-shadow);
-    animation: plg-login-logo-in 500ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
 }
 
 .plg-login-loader__copy {
@@ -510,21 +509,6 @@
     100% {
         opacity: 0;
         transform: scale(1.38);
-    }
-}
-
-@keyframes plg-login-logo-in {
-    0% {
-        opacity: 0;
-        transform: translateY(20px) scale(0.74) rotate(-5deg);
-    }
-    64% {
-        opacity: 1;
-        transform: translateY(-4px) scale(1.04) rotate(1.5deg);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0) scale(1) rotate(0deg);
     }
 }
 
