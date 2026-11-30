@@ -17,13 +17,13 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
 
-  web:
+  web-v2:
     image: peiligo-aliyun-web:${PEILIGO_REVISION:?PEILIGO_REVISION is required}
     depends_on:
       db:
         condition: service_healthy
     environment:
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?ALLOWED_HOSTS is required},web
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?ALLOWED_HOSTS is required},web-v2
       BACKUP_ROOT: ${BACKUP_ROOT:-/data/backups}
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS}
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -51,13 +51,13 @@ services:
       - /opt/1panel/www/sites/peiligo/shared/static:/data/static
       - backups:/data/backups
 
-  frontend:
+  frontend-v2:
     image: peiligo-frontend:${PEILIGO_REVISION:?PEILIGO_REVISION is required}
     depends_on:
-      web:
+      web-v2:
         condition: service_healthy
     environment:
-      PEILIGO_API_BASE_URL: http://web:8000/api/v1
+      PEILIGO_API_BASE_URL: http://web-v2:8000/api/v1
     mem_limit: 256m
     ports:
       - '127.0.0.1:18101:4321'

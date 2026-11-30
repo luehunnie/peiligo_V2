@@ -115,7 +115,7 @@ export interface CarouselEntry {
 }
 
 export interface CampusNewsEntry {
-  type: Exclude<PageType, "software">;
+  type: PageType;
   id: number;
   title: string;
   href: string;

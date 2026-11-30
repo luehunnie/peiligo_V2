@@ -123,7 +123,7 @@ class HomeDisplayTests(TestCase):
             HomeDisplayEntry.objects.filter(page=page, removal_reason=Removal.UNPUBLISHED).exists()
         )
 
-    def test_overviews_use_latest_public_release_and_all_five_sections(self):
+    def test_overviews_use_first_publication_and_all_five_sections(self):
         chronicle = self.containers["chronicle"]
         first = create_story(chronicle, "first")
         create_story(chronicle, "second")
@@ -144,7 +144,7 @@ class HomeDisplayTests(TestCase):
         )
         chronicle_entries = data["section_overviews"][0]["entries"]
         self.assertEqual(
-            [entry["title"] for entry in chronicle_entries], ["first", "fourth", "notice"]
+            [entry["title"] for entry in chronicle_entries], ["fourth", "notice", "second"]
         )
 
         now = timezone.now()
@@ -206,7 +206,7 @@ class HomeDisplayTests(TestCase):
                 for group in data["section_overviews"]
             ],
             [
-                ("chronicle", "first"),
+                ("chronicle", "fourth"),
                 ("events", "event"),
                 ("materials", "资料"),
                 ("software", "工具"),
@@ -257,12 +257,25 @@ class LegacyDisplayMigrationTests(TransactionTestCase):
     serialized_rollback = True
 
     def test_migrates_old_curated_rows_and_can_restore_the_old_tables(self):
-        chronicle = create_containers(SECTIONS[:1])["chronicle"]
+        containers = create_containers([SECTIONS[0], SECTIONS[3]])
+        chronicle = containers["chronicle"]
         first = create_story(chronicle, "first")
         second = create_story(chronicle, "second")
         draft = create_story(chronicle, "draft", live=False)
+        software = containers["software"]
+        tool = SoftwareToolPage(
+            title="工具",
+            slug="tool",
+            department=software.department,
+            body=[("paragraph", "<p>正文</p>")],
+            source_url="https://example.com/tool",
+            license_note="免费",
+            live=False,
+        )
+        tool.platforms = [Platform.objects.create(name="macOS")]
+        publish(software.add_child(instance=tool))
         old_target = [("home", "0008_carouselitem")]
-        new_target = [("home", "0011_remove_legacy_display_models")]
+        new_target = [("home", "0012_restore_software_display")]
         executor = MigrationExecutor(connection)
         executor.migrate(old_target)
         self.addCleanup(lambda: MigrationExecutor(connection).migrate(new_target))
@@ -271,22 +284,30 @@ class LegacyDisplayMigrationTests(TransactionTestCase):
         featured = old_apps.get_model("home", "FeaturedItem")
         carousel.objects.create(internal_page_id=first.pk, sort_order=20)
         carousel.objects.create(internal_page_id=second.pk, sort_order=10)
+        carousel.objects.create(internal_page_id=tool.pk, sort_order=15)
         external = carousel.objects.create(external_title="旧外链", external_url="https://example.com")
         featured.objects.create(content_id=first.pk)
+        featured.objects.create(content_id=tool.pk)
         featured.objects.create(content_id=draft.pk)
         disabled = featured.objects.create(content_id=second.pk, enabled=False)
 
         MigrationExecutor(connection).migrate(new_target)
         entries = HomeDisplayEntry.objects.all()
-        self.assertEqual(entries.count(), 6)
+        self.assertEqual(entries.count(), 8)
         active = entries.filter(removed_at__isnull=True)
         self.assertEqual(
             list(active.filter(slot=Slot.CAROUSEL).values_list("page_id", flat=True)),
-            [second.pk, first.pk],
+            [second.pk, tool.pk, first.pk],
         )
         self.assertEqual(
-            list(active.filter(slot=Slot.CAMPUS_NEWS).values_list("page_id", flat=True)), [first.pk]
+            list(active.filter(slot=Slot.CAMPUS_NEWS).values_list("page_id", flat=True)),
+            [first.pk, tool.pk],
         )
+        response = self.client.get("/api/v1/home")
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertEqual([item["href"] for item in data["carousel"]], [second.url, tool.url, first.url])
+        self.assertEqual([item["type"] for item in data["campus_news"]], ["article", "software"])
         legacy = entries.get(slot=Slot.CAROUSEL, legacy__id=external.pk)
         self.assertEqual(legacy.title, "旧外链")
         self.assertEqual(legacy.legacy["external_url"], "https://example.com")

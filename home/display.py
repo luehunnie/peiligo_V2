@@ -2,7 +2,7 @@ from departments.models import DepartmentContainerPage
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
-from django.db.models.functions import Coalesce, Substr
+from django.db.models.functions import Substr
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.text import Truncator
@@ -61,7 +61,7 @@ def _open_entries():
 def active_entries(readable, now):
     return (
         _open_entries()
-        .filter(page__in=readable.type(*DISPLAY_MODELS))
+        .filter(page__in=readable)
         .exclude(expires_at__lte=now)
     )
 
@@ -91,7 +91,7 @@ def _archive_elapsed(entries, now):
 def _clean_open_entries(readable, now):
     entries = _open_entries()
     _archive_elapsed(entries, now)
-    entries.exclude(page__in=readable.type(*DISPLAY_MODELS)).update(
+    entries.exclude(page__in=readable).update(
         removed_at=now, removal_reason=Removal.UNAVAILABLE
     )
     return entries
@@ -141,7 +141,7 @@ def apply_display_selection(page, *, carousel=None, campus_news=None):
 @receiver(page_published)
 @transaction.atomic
 def update_display_expiry(sender, instance, **kwargs):
-    if not instance.live or sender not in DISPLAY_MODELS:
+    if not instance.live or sender not in SEARCHABLE_PAGE_MODELS:
         return
     _default_home(lock=True)
     entries = _open_entries().filter(page=instance)
@@ -176,8 +176,7 @@ def home_content(home, now):
         if entry.page_id in pages_by_id:
             queues[entry.slot].append(pages_by_id[entry.page_id])
 
-    latest = readable.annotate(published_at=Coalesce("last_published_at", "first_published_at"))
-    latest = latest.order_by(F("published_at").desc(nulls_last=True), "-pk")
+    latest = readable.order_by(F("first_published_at").desc(nulls_last=True), "-pk")
     overviews = []
     for section in ordered_sections:
         pages = list(latest.descendant_of(section)[:OVERVIEW_LIMIT])
