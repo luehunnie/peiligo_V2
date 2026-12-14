@@ -114,6 +114,44 @@ main.wrap {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .cats,
+  .news,
+  .results,
+  .art-head {
+    animation: content-enter var(--motion-base) ease-out;
+  }
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0.8;
+  }
+}
+
+:is(.return-nav a, .overview-group li a, .r-row, a.pg) {
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+@media (hover: hover) {
+  :is(.return-nav a, .overview-group li a, .r-row, a.pg):hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
+:is(.return-nav a, .overview-group li a, .r-row, a.pg):focus-visible {
+  background-color: var(--surface-subtle);
+}
+
+:is(.return-nav a, .overview-group li a, .r-row, a.pg, .news-card, .file):active {
+  background-color: var(--teal-soft-hover);
+  transition-duration: 0s;
+}
+
 /* ===== 无障碍原语 ===== */
 
 .visually-hidden {
