@@ -1,215 +1,144 @@
-// 首页轮播渐进增强（SPEC-001-F05）。v1 static/js/carousel.js 等价转写
-// （ADR-0007：SSR-first ＋ 最小原生 JS；var→let/const 等价改写，控制流与
-// DOM 效果逐行一致）。以 public/ 静态文件 + defer 引入（v1 同款架构）：
-// Astro 会把小组件脚本自动内联进 HTML（无配置可关），与严格 CSP
-// （script-src 无 unsafe-inline）冲突，故沿用 v1 的外链脚本形态。
-// 内容事实源始终是 SSR DOM（data-carousel / data-carousel-item），本脚本
-// 只控制 visibility/controls/timing；无 JS 或初始化失败时条目全部按文档流
-// 自然可达。
+// 外链 defer 脚本，保留首页严格 CSP 下的无 JS 阅读路径。
 (function () {
   "use strict";
 
-  // PRD §10：自动切换间隔约 5–6 秒，冻结 5500ms（仅 ≥2 项允许 autoplay）。
   const AUTOPLAY_INTERVAL_MS = 5500;
 
   function initCarousel(carousel) {
-    if (carousel.hasAttribute("data-carousel-enhanced")) {
-      return; // 防重复增强
-    }
-
-    const slides = Array.from(
-      carousel.querySelectorAll("[data-carousel-item]"),
-    );
+    const slides = Array.from(carousel.querySelectorAll("[data-carousel-item]"));
     const count = slides.length;
-    if (count === 0) {
-      return; // 异常空容器：安全 no-op
-    }
-    if (count === 1) {
-      return; // 单项保持静态，零增强
-    }
+    if (count < 2 || carousel.hasAttribute("data-carousel-enhanced")) return;
 
+    const controls = carousel.querySelector("template").content;
+    const prev = controls.querySelector(".carousel-prev");
+    const next = controls.querySelector(".carousel-next");
+    const dots = controls.querySelectorAll(".carousel-dot");
+    const toggle = controls.querySelector(".carousel-toggle");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let index = 0;
-    const dots = [];
-    let enhanced = false; // 增强态闸门：回滚后所有 handler/autoplay 安全 no-op
-
-    // -- 控件（仅 ≥2 项由 JS 动态创建：无 JS 时绝不留下不可用的按钮）----
-    const prevButton = document.createElement("button");
-    prevButton.type = "button";
-    prevButton.className = "carousel-prev";
-    prevButton.setAttribute("aria-label", "上一张");
-    prevButton.textContent = "‹";
-
-    const nextButton = document.createElement("button");
-    nextButton.type = "button";
-    nextButton.className = "carousel-next";
-    nextButton.setAttribute("aria-label", "下一张");
-    nextButton.textContent = "›";
-
-    const dotsContainer = document.createElement("div");
-    dotsContainer.className = "carousel-dots";
-    for (let i = 0; i < count; i++) {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "carousel-dot";
-      dot.setAttribute("aria-label", "转到第 " + (i + 1) + " 张");
-      dots.push(dot);
-      dotsContainer.appendChild(dot);
-    }
-
-    const controls = document.createElement("div");
-    controls.className = "carousel-controls";
-    controls.setAttribute("data-carousel-controls", "");
-    controls.appendChild(prevButton);
-    controls.appendChild(dotsContainer);
-    controls.appendChild(nextButton);
-
-    // -- 切换状态同步：hidden ＋ active class ＋ 圆点 aria-current --------
-    function activate(targetIndex) {
-      index = targetIndex;
-      slides.forEach(function (slide, slideIndex) {
-        const active = slideIndex === index;
-        slide.hidden = !active;
-        slide.classList.toggle("is-active", active);
-      });
-      dots.forEach(function (dot, dotIndex) {
-        if (dotIndex === index) {
-          dot.setAttribute("aria-current", "true");
-        } else {
-          dot.removeAttribute("aria-current");
-        }
-      });
-    }
-
-    // -- 自动播放（pause 条件聚合判定；恢复一律重建完整周期，不立即切图）--
-    let timer = null;
+    let progress;
+    let paused = false;
     let hovering = false;
-    let focusWithin = false;
-    let pageHidden = document.hidden; // 页面在隐藏态加载时同样不 autoplay
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let reducedMotion = motionQuery.matches;
+    let focused = false;
+    let touch = null;
 
-    function autoplayAllowed() {
-      return !reducedMotion && !hovering && !focusWithin && !pageHidden;
-    }
-
-    function stopAutoplay() {
-      if (timer !== null) {
-        window.clearInterval(timer);
-        timer = null;
+    function syncPlayback() {
+      if (
+        paused ||
+        hovering ||
+        focused ||
+        touch ||
+        document.hidden ||
+        motion.matches
+      ) {
+        progress.pause();
+      } else {
+        progress.play();
       }
     }
 
-    // -- 回滚（事务保证）：提交阶段任一步骤失败后，把 DOM 恢复为等价于
-    // 「JS 未成功增强」的 SSR 全可见状态，随后安全 return（不显示错误）。
-    function rollback() {
-      stopAutoplay();
-      slides.forEach(function (slide) {
-        slide.hidden = false;
-        slide.classList.remove("is-active");
+    function preview(offset) {
+      const slide = slides[(index + offset + count) % count];
+      return slide.querySelector(".hero-art").cloneNode(true);
+    }
+
+    function goTo(target) {
+      const onCard = slides[index].contains(document.activeElement);
+      index = (target + count) % count;
+      slides.forEach((slide, i) => {
+        slide.hidden = i !== index;
+        slide.classList.toggle("is-active", i === index);
+        if (i === index) dots[i].setAttribute("aria-current", "true");
+        else dots[i].removeAttribute("aria-current");
       });
-      dots.forEach(function (dot) {
-        dot.removeAttribute("aria-current");
-      });
-      if (controls.parentNode === carousel) {
-        carousel.removeChild(controls);
-      }
-      carousel.removeAttribute("data-carousel-enhanced");
-      enhanced = false;
+      prev.replaceChildren(preview(-1));
+      next.replaceChildren(preview(1));
+      if (onCard) slides[index].querySelector("a").focus({ preventScroll: true });
+
+      // 由进度动画本身触发翻页，暂停和恢复时共用同一段剩余时间。
+      progress?.cancel();
+      progress = dots[index].querySelector(".carousel-progress").animate(
+        { transform: ["scaleX(0)", "scaleX(1)"] },
+        AUTOPLAY_INTERVAL_MS,
+      );
+      progress.onfinish = () => goTo(index + 1);
+      syncPlayback();
     }
 
-    function refreshAutoplay() {
-      stopAutoplay();
-      if (!enhanced) {
-        return; // 未增强（含回滚后）：一律不再重建 autoplay
+    prev.addEventListener("click", () => goTo(index - 1));
+    next.addEventListener("click", () => goTo(index + 1));
+    dots.forEach((dot, i) => dot.addEventListener("click", () => goTo(i)));
+    toggle.addEventListener("click", () => {
+      paused = !paused;
+      toggle.classList.toggle("is-paused", paused);
+      toggle.setAttribute("aria-label", paused ? "继续轮播" : "暂停轮播");
+      if (!paused) {
+        hovering = false;
+        focused = false;
       }
-      if (autoplayAllowed()) {
-        timer = window.setInterval(function () {
-          activate((index + 1) % count);
-        }, AUTOPLAY_INTERVAL_MS);
-      }
-    }
-
-    // 手动导航（前/后循环到头即绕回）；随后按当前 pause 条件重建完整周期，
-    // 避免点击后不足一个间隔就被自动切走，也不永久关闭 autoplay。
-    function goTo(targetIndex) {
-      if (!enhanced) {
-        return; // 回滚后控件已移除，防御性 no-op：先于任何 DOM 操作退出
-      }
-      activate((targetIndex + count) % count);
-      refreshAutoplay();
-    }
-
-    prevButton.addEventListener("click", function () {
-      goTo(index - 1);
-    });
-    nextButton.addEventListener("click", function () {
-      goTo(index + 1);
-    });
-    dots.forEach(function (dot, dotIndex) {
-      dot.addEventListener("click", function () {
-        goTo(dotIndex);
-      });
+      syncPlayback();
     });
 
-    // 暂停/恢复（TASK G）：hover、内部 keyboard focus、页面隐藏即暂停；
-    // 离开/恢复可见即以完整 interval 恢复。不抢 focus、不加 aria-live。
-    carousel.addEventListener("mouseenter", function () {
+    carousel.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      focused = true;
+      goTo(index + (event.key === "ArrowRight" ? 1 : -1));
+      if (event.target.matches(".carousel-dot")) {
+        dots[index].focus({ preventScroll: true });
+      }
+    });
+    carousel.addEventListener("pointerover", (event) => {
+      if (event.pointerType !== "mouse") return;
       hovering = true;
-      refreshAutoplay();
+      syncPlayback();
     });
-    carousel.addEventListener("mouseleave", function () {
+    carousel.addEventListener("pointerleave", () => {
       hovering = false;
-      refreshAutoplay();
+      syncPlayback();
     });
-    carousel.addEventListener("focusin", function () {
-      focusWithin = true;
-      refreshAutoplay();
+    carousel.addEventListener("focusin", (event) => {
+      focused = event.target.matches(":focus-visible");
+      syncPlayback();
     });
-    carousel.addEventListener("focusout", function (event) {
-      if (!carousel.contains(event.relatedTarget)) {
-        focusWithin = false;
-        refreshAutoplay();
+    carousel.addEventListener("focusout", () => {
+      focused = false;
+      syncPlayback();
+    });
+
+    carousel.addEventListener(
+      "touchstart",
+      (event) => {
+        touch = event.touches.length === 1 ? event.touches[0] : null;
+        syncPlayback();
+      },
+      { passive: true },
+    );
+    carousel.addEventListener("touchcancel", () => {
+      touch = null;
+      syncPlayback();
+    });
+    carousel.addEventListener("touchend", (event) => {
+      if (!touch) return;
+      const end = event.changedTouches[0];
+      const dx = end.clientX - touch.clientX;
+      const dy = end.clientY - touch.clientY;
+      touch = null;
+      if (Math.abs(dx) > Math.max(40, Math.abs(dy))) {
+        event.preventDefault();
+        goTo(index + (dx < 0 ? 1 : -1));
+      } else {
+        syncPlayback();
       }
     });
-    document.addEventListener("visibilitychange", function () {
-      pageHidden = document.hidden;
-      refreshAutoplay();
-    });
 
-    // prefers-reduced-motion 运行时切换：reduce 即停 autoplay（手动切换
-    // 恒可用）；现代标准 change 事件＋旧 WebKit addListener 兼容 guard。
-    function onMotionPreferenceChange(event) {
-      reducedMotion = event.matches;
-      refreshAutoplay();
-    }
-    if (typeof motionQuery.addEventListener === "function") {
-      motionQuery.addEventListener("change", onMotionPreferenceChange);
-    } else if (typeof motionQuery.addListener === "function") {
-      motionQuery.addListener(onMotionPreferenceChange);
-    }
-
-    // -- 事务提交：从首个 SSR 可见性改写（activate）起，任一步骤抛错都
-    // 进入 rollback，恢复「未增强」的全可见 SSR 状态后安全返回。
-    try {
-      activate(0);
-      carousel.appendChild(controls);
-      carousel.setAttribute("data-carousel-enhanced", "");
-      enhanced = true;
-      refreshAutoplay();
-    } catch {
-      rollback();
-      return;
-    }
+    document.addEventListener("visibilitychange", syncPlayback);
+    motion.addEventListener("change", syncPlayback);
+    carousel.append(controls);
+    carousel.setAttribute("data-carousel-enhanced", "");
+    goTo(0);
   }
 
-  function initAll() {
-    document.querySelectorAll("[data-carousel]").forEach(initCarousel);
-  }
-
-  // defer 加载时 DOM 已解析完毕；此处兼容 guard 兜底非 defer 引入场景。
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAll);
-  } else {
-    initAll();
-  }
+  document.querySelectorAll("[data-carousel]").forEach(initCarousel);
 })();
