@@ -7,9 +7,13 @@
             {% include "workbench/statistic.html" %}
         {% endfor %}
     </dl>
-    <section class="plg-panel plg-site-summary">
+    <section class="plg-panel plg-site-summary" aria-labelledby="header-title">
         <h2 id="header-title">站点概览</h2>
-        {% component site_summary %}
+        <ul class="plg-summary-links">
+            {% for label, count, icon_name, route in site_summary %}
+                <li><a href="{% url route %}">{% icon name=icon_name %} {{ count|intcomma }} {{ label }}</a></li>
+            {% endfor %}
+        </ul>
     </section>
     <section class="plg-operations" aria-labelledby="operations-title">
         <h2 id="operations-title">管理入口</h2>

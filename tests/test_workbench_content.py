@@ -21,6 +21,7 @@ from notices.models import ArticlePage, Tag
 from resources.models import Discipline, MaterialPage, MaterialType, Platform
 from search.services import TYPE_IDENTIFIERS
 from wagtail.admin.rich_text.editors.draftail import DraftailRichTextArea
+from wagtail.documents import get_document_model
 from wagtail.images import get_image_model
 from wagtail.models import Page, PageLogEntry
 
@@ -136,6 +137,8 @@ class WorkbenchContentTests(TestCase):
             [public.pk, foreign.pk, draft.pk],
         )
         self.assertEqual(response.context["statistic"]["value"], 2)
+        published_at = timezone.localtime(foreign.last_published_at).strftime("%Y-%m-%d %H:%M")
+        self.assertContains(response, f"发布于 {published_at}")
         response = self.client.get(management, {"section": "guide", "status": "live"})
         self.assertEqual(response.context["rows"], [])
         self.assertEqual(response.context["statistic"]["value"], 0)
@@ -382,6 +385,9 @@ class WorkbenchContentTests(TestCase):
         self.assertEqual(
             set(HomeDisplayEntry.objects.values_list("pk", "joined_at")), original_entries
         )
+        detail = self.client.get(f"/api/v1/pages{page.url.rstrip('/')}").json()
+        self.assertEqual(detail["slug"], "第一版文章")
+        self.assertEqual(detail["title"], "第二版公开")
 
         unpublish = reverse("workbench:content_unpublish", args=[page.pk])
         archive = reverse("workbench:content_archive", args=[page.pk])
@@ -484,6 +490,10 @@ class WorkbenchContentTests(TestCase):
                 self.assertNotContains(response, 'name="go_live_at"')
                 for field in fields:
                     self.assertContains(response, f'name="{field}"')
+                for field in ("discipline", "material_type", "category"):
+                    if field in fields:
+                        self.assertContains(response, f'<select name="{field}"')
+                        self.assertContains(response, f'<option value="{fields[field]}">')
                 if section != "events":
                     self.assertNotContains(response, 'name="event_start_at"')
                 if kind == "software":
@@ -495,6 +505,78 @@ class WorkbenchContentTests(TestCase):
                 )
                 page = TYPE_IDENTIFIERS[kind].objects.get(title=title, live=True)
                 self.assertContains(self.client.get(page.url), title)
+                detail = self.client.get(f"/api/v1/pages{page.url.rstrip('/')}")
+                self.assertEqual(detail.json()["title"], title)
+
+    def test_admin_article_editor_uses_native_choosers_with_inline_controls(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(self.create_url())
+        self.assertContains(response, "添加段落")
+        self.assertContains(response, "插入图片")
+        self.assertContains(response, "选择或上传附件")
+        self.assertContains(response, "peiligo.AdminStreamBlock")
+        self.assertContains(response, reverse("wagtailimages_chooser:choose"))
+        self.assertContains(response, reverse("wagtaildocs_chooser:choose"))
+        self.assertContains(response, reverse("wagtailadmin_choose_page"))
+
+    def test_editor_reuses_department_uploads_across_preview_error_and_save(self):
+        media_root = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media_root))
+        self.client.force_login(self.teacher)
+        collection = department_media_collections(self.departments[0]).get()
+        upload_image = reverse("workbench:images_chooser:create")
+        upload_document = reverse("workbench:documents_chooser:create")
+        foreign = department_media_collections(self.departments[1]).get()
+        denied = self.client.post(
+            upload_image,
+            {"collection": foreign.pk, "title": "配图", "file": media_upload("images")},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        self.assertEqual(denied.status_code, 403)
+        invalid = media_upload("images")
+        invalid.name = "讲义.pdf"
+        invalid.content_type = "application/pdf"
+        error = self.client.post(upload_document, {"title": "讲义", "file": invalid})
+        self.assertIn("无法识别文件内容", error.json()["htmlFragment"])
+
+        image = self.client.post(
+            upload_image, {"title": "配图", "file": media_upload("images")}
+        ).json()["result"]
+        document = self.client.post(
+            upload_document, {"title": "讲义", "file": media_upload("documents")}
+        ).json()["result"]
+        self.assertTrue(image["preview"]["url"])
+        paragraph = DraftailRichTextArea(features=RICHTEXT_FEATURES).format_value
+        data = {
+            **article_data("图文报道", "preview"),
+            **stream_data(
+                ("paragraph", paragraph("<p>第一段</p>"), ""),
+                ("image", image["id"], ""),
+                ("paragraph", paragraph("<p>第二段</p>"), ""),
+            ),
+            "cover_image": image["id"],
+            "attachments": [document["id"]],
+        }
+        url = self.create_url()
+        preview = self.client.post(url, data)
+        self.assertContains(preview, 'class="block-image"')
+        self.assertContains(preview, "讲义")
+        error = self.client.post(url, {**data, "action": "publish", "summary": ""})
+        self.assertIn("summary", error.context["form"].errors)
+        self.assertContains(error, f'<option value="{document["id"]}" selected>讲义</option>')
+        self.assertFalse(ArticlePage.objects.exists())
+
+        self.assertEqual(self.client.post(url, {**data, "action": "draft"}).status_code, 302)
+        article = ArticlePage.objects.get()
+        self.assertEqual(
+            [block.block_type for block in article.body], ["paragraph", "image", "paragraph"]
+        )
+        self.assertEqual(article.body[1].value, get_image_model().objects.get())
+        self.assertEqual(article.cover_image, article.body[1].value)
+        self.assertEqual(article.cover_image.collection, collection)
+        attachment = article.attachments.get()
+        self.assertEqual(attachment, get_document_model().objects.get())
+        self.assertEqual(attachment.collection, collection)
 
     def test_department_authorization_and_existing_admin_blocks(self):
         media_root = self.enterContext(TemporaryDirectory())
@@ -507,6 +589,11 @@ class WorkbenchContentTests(TestCase):
             )
             for dept in self.departments
         ]
+        document = get_document_model().objects.create(
+            collection=department_media_collections(self.departments[0]).get(),
+            title="教务附件",
+            file=media_upload("documents"),
+        )
         create = self.create_url()
         foreign_create = self.create_url(department="students")
         table_value = json.dumps({"data": [["既有表格"]], "table_header_choice": "neither"})
@@ -516,6 +603,7 @@ class WorkbenchContentTests(TestCase):
             create,
             {
                 **article_data("管理员草稿", "draft"),
+                "attachments": [document.pk],
                 **stream_data(table, ("image", images[1].pk, "")),
             },
         )
@@ -587,11 +675,13 @@ class WorkbenchContentTests(TestCase):
         self.assertEqual(editor.status_code, 200)
         self.assertIn(json.dumps("既有表格")[1:-1], editor.content.decode())
         self.assertContains(editor, "peiligo.TeacherStreamBlock")
+        self.assertContains(editor, f'<option value="{document.pk}" selected>教务附件</option>')
         self.assertRedirects(
             self.client.post(
                 edit,
                 {
                     **article_data("教师接续编辑", "draft"),
+                    "attachments": [document.pk],
                     **stream_data(
                         ("table", table_value, original[0].id),
                         ("image", images[1].pk, original[1].id),
@@ -604,6 +694,7 @@ class WorkbenchContentTests(TestCase):
         body = list(page.get_latest_revision_as_object().body)
         self.assertEqual(body[0].value["data"], [["既有表格"]])
         self.assertEqual(body[1].value, images[1])
+        self.assertEqual(page.get_latest_revision_as_object().attachments.get(), document)
 
     def test_automatic_expiry_keeps_the_article_readable_and_removes_display(self):
         self.client.force_login(self.teacher)

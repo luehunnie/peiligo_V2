@@ -1,13 +1,7 @@
 ---
-// 首页 Hero 轮播（SPEC-001-F05）。等价转写自 v1
-// home/templates/home/home_page.html「Hero 轮播」区块与 peiligo.css
-// 「首页（Phase 8C 定稿）」hero 样式。深青大板 × 封面/几何海报：SSR 输出
-// 全部条目（无 JS 时按文档流自然可达），条目可见性与控件由
-// public/carousel.js 渐进增强（脚本在 index.astro 页面级引入）。语义上
-// 本区块标题为 h2——全页恒一个 h1（index.astro 的 visually-hidden 标题）。
+// 无 JS 时所有条目按文档流展示，carousel.js 仅为多条轮播挂载控件。
 import { sectionShort } from "../../lib/sections";
 import type { Home } from "../../schemas/api-schema";
-import SectionIcon from "../content/SectionIcon.astro";
 
 interface Props {
   /** 轮播条目（home.carousel；调用方仅在非空时渲染本组件） */
@@ -24,13 +18,10 @@ const { items } = Astro.props;
         <div class="hero-panel">
           <span class="hero-chip">{sectionShort(item.section_slug)}</span>
           <h2 class="hero-title">{item.title}</h2>
-          {item.summary && <p class="hero-sub">{item.summary}</p>}
-          <span class="hero-cta">查看全文<span aria-hidden="true"></span></span>
+          <p class="hero-sub">{item.summary}</p>
+          <span class="hero-cta">查看全文</span>
         </div>
         <div class="hero-art" aria-hidden="true">
-          {!item.cover && (
-            <div class="hero-icon"><SectionIcon slug={item.section_slug} /></div>
-          )}
           {item.cover ? (
             <img
               class="hero-img"
@@ -86,31 +77,90 @@ const { items } = Astro.props;
       </a>
     </div>
   ))}
+  {items.length > 1 && (
+    <template>
+      <button
+        type="button"
+        class="carousel-preview carousel-prev"
+        aria-label="上一张"
+      ></button>
+      <button
+        type="button"
+        class="carousel-preview carousel-next"
+        aria-label="下一张"
+      ></button>
+      <div class="carousel-controls" data-carousel-controls>
+        {items.map((_, index) => (
+          <button
+            type="button"
+            class="carousel-dot"
+            aria-label={`转到第 ${index + 1} 张`}
+          >
+            {index === 0 && (
+              <span class="carousel-progress" aria-hidden="true"><span></span></span>
+            )}
+          </button>
+        ))}
+      </div>
+    </template>
+  )}
 </section>
 
 <style>
-  /* 761px 起使用桌面双栏 Hero。carousel.js 创建的控件没有作用域标记，
-     样式在下方 is:global 块。 */
-
-  /* --- Hero 轮播（深青面板 × 封面/插画） --- */
-
-  .hero {
-    position: relative;
-    padding-top: 0;
+  .hero[data-carousel-enhanced] {
+    --peek: clamp(32px, 9vw, 48px);
+    display: grid;
+    grid-template-columns: var(--peek) minmax(0, 1fr) var(--peek);
+    margin-inline: -10px;
+    overflow-x: clip;
+    isolation: isolate;
+    touch-action: pan-y pinch-zoom;
   }
 
   .hero-slide {
+    grid-area: 1 / 2;
     min-width: 0;
+    z-index: 1;
+    overflow: clip;
+    border-radius: var(--radius-card);
+  }
+
+  .hero:not([data-carousel-enhanced]) .hero-slide,
+  .hero[data-carousel-enhanced]::before {
+    box-shadow: var(--hero-shadow);
+  }
+
+  .hero[data-carousel-enhanced]::before {
+    content: "";
+    grid-area: 1 / 2;
+    border-radius: var(--radius-card);
+  }
+
+  .hero[data-carousel-enhanced] .hero-slide {
+    --side: clamp(-1, var(--offset), 1);
+    --depth: max(var(--side), -1 * var(--side));
+    --crop: calc((100% - var(--peek)) / 2);
+    transform: translateX(calc(var(--side) * var(--crop) + var(--offset) * var(--peek)))
+      scaleY(calc(1 - 0.1 * var(--depth)));
+    clip-path: inset(0 calc(var(--depth) * var(--crop)) round var(--radius-card));
+    filter: brightness(calc(1 - 0.26 * var(--depth)));
+  }
+
+  .hero:not([data-carousel-enhanced]) .hero-slide + .hero-slide {
+    margin-top: 16px;
   }
 
   .hero-card {
+    position: relative;
     display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-    border-radius: 24px;
-    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
     color: var(--hero-ink);
-    box-shadow: var(--hero-shadow);
+  }
+
+  .hero-card:focus-visible {
+    border-radius: inherit;
+    outline-color: var(--yellow);
+    outline-offset: -5px;
   }
 
   .hero-card:hover {
@@ -118,13 +168,11 @@ const { items } = Astro.props;
   }
 
   .hero-panel {
-    position: relative;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    padding: 26px 20px 30px;
+    padding: 16px 18px 18px;
     background: var(--hero-panel-bg);
   }
 
@@ -144,7 +192,7 @@ const { items } = Astro.props;
     position: absolute;
     right: 44px;
     bottom: 30px;
-    width: 148px;
+    width: min(32%, 148px);
     height: 66px;
     background-image: radial-gradient(
       var(--hero-pattern) 2.2px,
@@ -155,33 +203,42 @@ const { items } = Astro.props;
   }
 
   .hero-chip {
-    display: inline-block;
-    padding: 5px 15px;
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 1;
+    padding: 3px 12px;
     border: 1px solid var(--hero-chip-border);
     border-radius: 999px;
-    background: var(--hero-chip-bg);
-    color: var(--hero-chip-fg);
+    background: var(--hero-cta-bg);
+    color: var(--hero-cta-fg);
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.08em;
   }
 
+  .hero-title,
+  .hero-sub {
+    display: -webkit-box;
+    block-size: 2lh;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
   .hero-title {
-    margin: 18px 0 0;
-    font-size: 27px;
+    margin: 0;
+    font-size: clamp(19px, 5.4vw, 25px);
     font-weight: 800;
     line-height: 1.28;
     letter-spacing: 0.005em;
-    /* 显式浅字：base.css 的 h2 { color: var(--ink) } 元素规则会压过
-       .hero-card 的继承浅字（墨色 #191f1c 对 teal-deep 实测 2.10:1）。
-       此处恢复 v1 深底浅字语义，实测 7.98:1（G3，WCAG 大字 ≥3:1）。 */
     color: var(--hero-ink);
   }
 
   .hero-sub {
-    max-width: 34em;
-    margin: 14px 0 0;
-    font-size: 14px;
+    margin: 12px 0 0;
+    font-size: 15px;
     color: var(--hero-sub);
   }
 
@@ -189,15 +246,14 @@ const { items } = Astro.props;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 48px;
-    margin-top: 26px;
-    padding: 0 30px;
+    min-height: 32px;
+    margin-top: 12px;
+    padding: 0 16px;
     border-radius: 999px;
     background: var(--hero-cta-bg);
     color: var(--hero-cta-fg);
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 800;
-    width: 100%;
     transition:
       transform 0.18s ease,
       filter 0.18s ease;
@@ -211,8 +267,7 @@ const { items } = Astro.props;
   .hero-art {
     position: relative;
     order: -1;
-    min-height: 0;
-    aspect-ratio: 16 / 10;
+    height: clamp(112px, 33vw, 172px);
     background: var(--hero-art-bg);
   }
 
@@ -271,274 +326,186 @@ const { items } = Astro.props;
     }
   }
 
-  .hero-icon,
-  .hero-cta span {
-    display: none;
-  }
-
   @media (max-width: 760px) {
-    .hero-slide + .hero-slide {
-      margin-top: 8px;
-    }
-
-    .hero:where([data-carousel-enhanced]) .hero-slide {
-      margin-top: 0;
-    }
-
-    .hero-card {
-      grid-template-columns: minmax(0, 1fr) 28%;
-      grid-template-rows: auto;
-      min-height: 122px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-card);
-      box-shadow: none;
-      background: var(--hero-panel-bg);
-    }
-
-    .hero-art {
-      order: 0;
-      aspect-ratio: auto;
-    }
-
-    .hero-panel {
-      gap: 4px;
-      padding: 14px;
+    .hero[data-carousel-enhanced] .hero-panel > * {
+      opacity: calc(1 - 3 * var(--depth));
     }
 
     .hero-panel::before,
-    .hero-sub,
-    .hero-icon + svg {
+    .hero-sub {
       display: none;
-    }
-
-    .hero-icon {
-      display: grid;
-      place-items: center;
-      height: 100%;
-      color: var(--teal-deep);
-    }
-
-    .hero-icon :global(.sec-ico) {
-      width: 54%;
-      height: auto;
-      border: 0;
-      background: transparent;
-      color: inherit;
-    }
-
-    .hero-art .hero-icon :global(svg) {
-      width: 100%;
-      height: auto;
-    }
-
-    .hero-chip,
-    .hero-cta {
-      padding: 0 8px;
-      font-size: 12px;
-      letter-spacing: normal;
-    }
-
-    .hero-title {
-      display: -webkit-box;
-      block-size: 2lh;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      overflow: hidden;
-      overflow-wrap: anywhere;
-      margin: 0;
-      font-size: clamp(16px, 4.3vw, 19px);
-      line-height: 1.35;
-      text-wrap: balance;
-    }
-
-    .hero-cta {
-      display: inline-block;
-      width: auto;
-      min-height: 0;
-      margin-top: 4px;
-      padding: 2px 10px;
-    }
-
-    .hero-cta span {
-      display: inline;
-    }
-
-    .hero-cta span::after {
-      content: " ›";
     }
   }
 
-  /* ===== 平板/桌面档（v1 max-width 断点反向：761） ===== */
-
   @media (min-width: 761px) {
-    /* Hero：深青大板 × 封面/几何海报 split 版式（图回面板之后） */
-    .hero {
-      padding-top: 2px;
+    .hero[data-carousel-enhanced] {
+      --peek: 12.5%;
+      margin-inline: 0;
+    }
+
+    .hero-slide,
+    .hero[data-carousel-enhanced]::before {
+      border-radius: var(--radius-hero);
+    }
+
+    .hero[data-carousel-enhanced] .hero-slide {
+      /* 两侧各占容器的 1/8，换算到中间卡片宽度为 1/6。 */
+      --peek: calc(100% / 6);
+      clip-path: inset(0 calc(var(--depth) * var(--crop)) round var(--radius-hero));
+    }
+
+    .hero[data-carousel-enhanced] .hero-art {
+      transform: translateX(calc(-50% * var(--depth)));
     }
 
     .hero-card {
-      grid-template-columns:
-        minmax(0, 6.4fr)
-        minmax(0, 5.6fr);
-      grid-template-rows: none;
+      grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+      min-height: clamp(328px, 32vw, 380px);
     }
 
     .hero-panel {
-      padding: clamp(30px, 4.5vw, 54px);
-    }
-
-    /* 增强态（carousel.js 提交后）面板底部为控件行预留净空；静态单项不产生 */
-    .hero:where([data-carousel-enhanced]) .hero-panel {
-      padding-bottom: calc(clamp(30px, 4.5vw, 54px) + 36px);
+      position: relative;
+      overflow: hidden;
+      padding: clamp(24px, 3.2vw, 40px);
     }
 
     .hero-panel::after {
       display: block;
     }
 
-    .hero-title {
-      font-size: clamp(30px, 3.6vw, 43px);
+    .hero-chip {
+      position: static;
+      padding: 5px 15px;
+      background: var(--hero-chip-bg);
+      color: var(--hero-chip-fg);
     }
 
-    .hero-sub {
-      font-size: 15.5px;
+    .hero-title {
+      margin-top: 16px;
+      font-size: clamp(25px, 3vw, 36px);
     }
 
     .hero-cta {
-      width: auto;
-      justify-content: flex-start;
+      min-height: 46px;
+      margin-top: 22px;
+      padding: 0 28px;
+      font-size: 16px;
     }
 
     .hero-art {
       order: 0;
-      min-height: 420px;
-      aspect-ratio: auto;
+      height: auto;
     }
   }
-</style>
 
-<style is:global>
-  /* 轮播控件（carousel.js 动态创建，仅 ≥2 项出现；SSR 恒不输出——无 JS
-     绝无死按钮）。运行时元素无 Astro 作用域标记，故按 v1 peiligo.css
-     原样以全局选择器逐字转写（类名首页专用，无外泄面）。 */
+  .hero button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: var(--radius-pill);
+  }
+
+  .carousel-preview {
+    position: relative;
+    grid-area: 1 / 1;
+    z-index: 2;
+    align-self: center;
+    height: 90%;
+    min-width: 44px;
+    justify-self: stretch;
+  }
+
+  .carousel-next {
+    grid-column: 3;
+    justify-self: end;
+    width: 100%;
+  }
+
+  .carousel-preview::before,
+  .carousel-preview::after {
+    content: "";
+    grid-area: 1 / 1;
+    z-index: 2;
+  }
+
+  .carousel-preview::before {
+    width: clamp(36px, 5vw, 48px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--hero-ink);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.24);
+  }
+
+  .carousel-preview::after {
+    width: 11px;
+    height: 11px;
+    border: solid var(--hero-panel-bg);
+    border-width: 0 0 2.5px 2.5px;
+    transform: translateX(2px) rotate(45deg);
+  }
+
+  .carousel-next::after {
+    transform: translateX(-2px) rotate(225deg);
+  }
+
+  .carousel-preview:focus-visible {
+    outline: none;
+  }
+
+  .carousel-preview:focus-visible::before {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
+  }
 
   .carousel-controls {
-    position: absolute;
-    left: clamp(30px, 4.5vw, 54px);
-    bottom: 26px;
-    z-index: 2;
+    grid-area: 2 / 1 / 3 / -1;
     display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  /* 深底上的焦点环换 yellow（design-system 交互动效规则） */
-  .carousel-controls :focus-visible {
-    outline-color: var(--yellow);
-  }
-
-  .carousel-prev,
-  .carousel-next {
-    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.14);
-    color: var(--hero-ink);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-    transition: background-color 0.18s ease;
-  }
-
-  .carousel-prev:hover,
-  .carousel-next:hover {
-    background: rgb(255 255 255 / 0.28);
-  }
-
-  .carousel-dots {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    margin-top: 4px;
   }
 
   .carousel-dot {
-    position: relative;
+    width: 28px;
+    height: 44px;
+    place-content: center;
+  }
+
+  .carousel-dot:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .carousel-dot:not([aria-current])::before {
+    content: "";
     width: 10px;
     height: 10px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    /* G3 偏差（AA 非文本 ≥3:1）：v1 0.34 白对 teal-deep 合成底 2.32:1，
-       升至 0.48 → 3.15:1；无字符的圆点以其填充为唯一控件指示，必须达标 */
-    background: var(--hero-dot);
-    cursor: pointer;
-    transition:
-      width 0.18s ease,
-      background-color 0.18s ease;
+    border-radius: var(--radius-pill);
+    background: var(--teal);
   }
 
-  /* F09（WCAG 2.2 AA 2.5.8 Target Size Minimum）：圆点视觉 10×10，指针
-     命中区经零渲染伪元素四周外扩 7px → 24×24（激活 pill 30×10 → 44×24），
-     伪元素不产生任何像素，G3 定稿视觉逐像素不变；中心距 18px 下相邻命中
-     区边缘少量重叠属该尺寸下的固有形态，瞄准点（圆心）恒落本目标。 */
-  .carousel-dot::after {
-    content: "";
-    position: absolute;
-    inset: -7px;
-    border-radius: 999px;
-  }
-
-  .carousel-dot[aria-current] {
+  .carousel-progress {
     width: 30px;
-    /* G3 偏差（AA 非文本 ≥3:1）：v1 coral #e8590c 对深面板 2.23:1，
-       换 yellow（既有的「深底强调」语义色：焦点环/hero chip 同源）→ 5.20:1 */
-    background: var(--yellow);
+    height: 10px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background: var(--hero-panel-bg);
+    box-shadow: inset 0 0 0 1px var(--yellow);
   }
 
-  @media (max-width: 760px) {
-    .carousel-controls {
-      position: static;
-      justify-content: center;
-    }
+  .carousel-progress span {
+    display: block;
+    height: 100%;
+    background: var(--yellow);
+    transform-origin: left;
+  }
 
-    .carousel-prev,
-    .carousel-next {
-      display: none;
-    }
-
-    .carousel-dots {
-      gap: 0;
-    }
-
-    .carousel-dot,
-    .carousel-dot[aria-current] {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 32px;
-      background: transparent;
-    }
-
-    .carousel-dot::after {
-      position: static;
-      width: 8px;
-      height: 8px;
-      background: var(--teal);
-    }
-
-    .carousel-dot[aria-current]::after {
-      width: 22px;
-      background: var(--coral);
-    }
-
-    .carousel-controls :focus-visible {
-      outline-color: var(--teal);
-      outline-offset: -3px;
+  @media (prefers-reduced-motion: reduce) {
+    .carousel-progress {
+      background: var(--yellow);
     }
   }
 </style>

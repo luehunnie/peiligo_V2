@@ -406,9 +406,10 @@
   border-radius: 14px;
   padding: 12px 14px;
   transition:
-    border-color 0.18s ease,
-    transform 0.18s ease,
-    box-shadow 0.18s ease;
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-base) ease,
+    transform var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
 }
 
 .article-body .file {
@@ -416,9 +417,6 @@
 }
 
 .file:hover {
-  border-color: var(--teal);
-  transform: translateY(-2px);
-  box-shadow: var(--card-shadow-hover);
   text-decoration: none;
 }
 
@@ -473,9 +471,25 @@
   display: block;
 }
 
-.file:hover .file-arrow {
-  color: var(--teal-deep);
-  transform: translate(2px, -2px);
+@media (hover: hover) {
+  .file:hover {
+    border-color: var(--teal);
+  }
+
+  .file:hover .file-arrow {
+    color: var(--teal-deep);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .file:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--card-shadow-hover);
+  }
+
+  .file:hover .file-arrow {
+    transform: translate(2px, -2px);
+  }
 }
 
 :root[data-theme="dark"] .art-cover img,

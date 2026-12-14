@@ -11,7 +11,7 @@ urlpatterns = [
     path("sections/<slug:slug>", views.section_list),
     path("sections/<slug:slug>/archive", views.section_archive),
     path("search", views.search),
-    path("pages/<slug:section>/<slug:dept>/<slug:slug>", views.page_detail),
+    path("pages/<slug:section>/<slug:dept>/<str:slug>", views.page_detail),
     path("link-confirm", views.link_confirm),
     path("sitemap", views.sitemap),
     path("preview", views.preview),

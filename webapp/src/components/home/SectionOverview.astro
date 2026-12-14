@@ -100,9 +100,9 @@ const { lists } = Astro.props;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-height: 38px;
+    min-height: 44px;
     color: var(--overview-ink);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -120,8 +120,8 @@ const { lists } = Astro.props;
   .overview-group li a {
     display: flex;
     align-items: center;
-    min-height: 38px;
-    padding-block: 7px;
+    min-height: 44px;
+    padding-block: 9px;
     color: var(--ink);
     font-size: 14px;
     line-height: 1.45;
@@ -140,18 +140,22 @@ const { lists } = Astro.props;
 
     .overview-list {
       grid-auto-flow: column;
-      grid-auto-columns: min(82%, 320px);
-      align-items: start;
+      grid-auto-columns: min(88%, 320px);
       gap: 14px;
+      padding-bottom: 14px;
       overflow-x: auto;
       scrollbar-width: thin;
-      scrollbar-color: var(--line) transparent;
+      scrollbar-color: var(--ink-2) transparent;
       overscroll-behavior-x: contain;
       scroll-snap-type: x proximity;
     }
 
     .overview-group {
       scroll-snap-align: start;
+    }
+
+    .overview-group:last-child {
+      scroll-snap-align: end;
     }
   }
 </style>

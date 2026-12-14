@@ -20,10 +20,11 @@
                     </h3>
                     <div class="plg-content-meta">
                         {% if show_published_at %}
-                            {% firstof page.last_published_at page.first_published_at as published_at %}
-                            {% if published_at %}
-                                <time datetime="{{ published_at|date:'c' }}">发布于 {{ published_at|date:"Y-m-d H:i" }}</time>
-                            {% endif %}
+                            {% with published_at=page.last_published_at|default:page.first_published_at %}
+                                {% if published_at %}
+                                    <time datetime="{{ published_at|date:'c' }}">发布于 {{ published_at|date:"Y-m-d H:i" }}</time>
+                                {% endif %}
+                            {% endwith %}
                         {% elif page.latest_revision_created_at %}
                             <time datetime="{{ page.latest_revision_created_at|date:'c' }}">修改于 {{ page.latest_revision_created_at|date:"Y-m-d H:i" }}</time>
                         {% endif %}

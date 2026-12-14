@@ -186,8 +186,12 @@ const isHome = Astro.url.pathname === "/";
       padding: 8px clamp(16px, 5vw, 24px);
     }
 
-    .home-footer .footer-notes :is(p, a) {
-      color: var(--footer-ink);
+    .home-footer .footer-notes p {
+      color: var(--footer-note);
+    }
+
+    .home-footer .footer-notes a {
+      color: var(--footer-link);
     }
   }
 

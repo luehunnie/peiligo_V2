@@ -2,6 +2,7 @@ from io import BytesIO, StringIO
 from secrets import token_urlsafe
 from tempfile import TemporaryDirectory
 
+from bs4 import BeautifulSoup
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -81,6 +82,29 @@ class WorkbenchTests(TestCase):
                 self.assertNotContains(page, f"{self.departments[1 - i].name}的文章")
                 self.assertNotContains(page, "用户与权限")
 
+    def test_admin_summary_and_management_pages_share_navigation(self):
+        self.sign_in("admin")
+        home = self.client.get(reverse("workbench:administrator"))
+        summary = BeautifulSoup(home.content, "html.parser").select(".plg-site-summary a")
+        routes = ("workbench:content", "wagtailimages:index", "wagtaildocs:index")
+        self.assertEqual(
+            [link["href"] for link in summary],
+            [reverse(route) for route in routes],
+        )
+        for route, section in (
+            ("wagtailimages:index", "workbench:media"),
+            ("wagtailusers_users:add", "workbench:users"),
+            ("wagtailadmin_reports:site_history", "workbench:system"),
+        ):
+            with self.subTest(route=route):
+                page = self.client.get(reverse(route))
+                self.assertTemplateUsed(page, "workbench/shell.html")
+                dom = BeautifulSoup(page.content, "html.parser")
+                self.assertEqual(len(dom.select(".plg-sidebar-toggle")), 1)
+                self.assertIsNone(dom.select_one("[data-wagtail-sidebar]"))
+                active = dom.select_one('#plg-nav [aria-current="page"]')
+                self.assertEqual(active["href"], reverse(section))
+
     def test_role_gate_for_unassigned_accounts_and_native_routes(self):
         unassigned = get_user_model().objects.create_user("unassigned", password=PASSWORD)
         unassigned.user_permissions.add(Permission.objects.get(codename="access_admin"))
@@ -121,7 +145,12 @@ class WorkbenchTests(TestCase):
         self.sign_in("teacher-a")
         change = reverse("passwordgate_change")
         self.assertRedirects(self.client.get("/admin/"), change)
+        self.assertRedirects(self.client.get(account), change, fetch_redirect_response=False)
         self.assertContains(self.client.get(change), "设置新密码")
+        catalog = self.client.get(reverse("wagtailadmin_javascript_catalog"))
+        self.assertEqual(catalog.status_code, 200)
+        sprite = self.client.get(reverse("wagtailadmin_sprite"), {"h": "test"})
+        self.assertContains(sprite, "<svg")
         new_password = token_urlsafe(24)
         self.assertRedirects(
             self.client.post(

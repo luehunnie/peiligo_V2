@@ -1,30 +1,73 @@
 {% extends "workbench/base.html" %}
-{% load wagtailadmin_tags %}
+{% load static wagtailadmin_tags %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/workbench-content.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+    {{ block.super }}
+    {% if form.body %}<script src="{% static 'js/workbench-content.js' %}"></script>{% endif %}
+{% endblock %}
 
 {% block page_actions %}
-    <a href="{% url 'workbench:publish' %}">{% icon name="arrow-left" %} 返回内容发布</a>
+    <a href="{% url 'workbench:publish' %}?type={{ kind }}">{% icon name="arrow-left" %} 返回内容发布</a>
 {% endblock %}
 
 {% block content %}
-    <form method="post" class="plg-content-editor" novalidate>
+    <form method="post" action="{{ request.path }}" class="plg-content-editor" novalidate>
         {% csrf_token %}
         <section class="plg-panel plg-form-section">
             <div class="plg-editor-context">
                 <span class="plg-section-tag plg-tone-{{ section.slug }}">{{ section.title }}</span>
-                <span>{{ parent.department.name }} · {{ kind }}</span>
+                <span>{{ parent.department.name }}</span>
                 {% if status %}<span class="plg-status">{{ status }}</span>{% endif %}
             </div>
-            {{ form.non_field_errors }}
-            {% component editor %}
+            {% if form.errors %}
+                <div class="plg-editor-errors" role="alert" tabindex="-1" autofocus>
+                    <strong>请检查以下内容后重试</strong>
+                    {{ form.non_field_errors }}
+                    {% for field in form %}
+                        {% if field.errors %}
+                            <a href="#{% if field.name == 'body' or field.field.widget.input_type == 'hidden' %}panel-{{ field.name }}-section{% else %}{{ field.auto_id }}{% endif %}">{{ field.label }}</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if form.body %}
+                <template id="body-insert">
+                    <button type="button" class="plg-button plg-button-secondary" data-paragraph>
+                        {% icon name="plus" %}添加段落
+                    </button>
+                    <button type="button" class="plg-button plg-button-secondary" data-image>
+                        {% icon name="image" %}插入图片
+                    </button>
+                </template>
+            {% endif %}
+            {% for child in editor.visible_children %}
+                {% if child.field_name != "cover_image" or not display %}
+                    <div class="plg-editor-field" id="panel-{{ child.field_name }}-section">
+                        {% include "wagtailadmin/panels/multi_field_panel_child.html" %}
+                        {% if child.field_name == "attachments" %}
+                            <ul class="plg-attachments" aria-live="polite"></ul>
+                            <button type="button" class="plg-button plg-button-secondary" data-attach>
+                                {% icon name="doc-full" %}选择或上传附件
+                            </button>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
         </section>
         {% if display %}
             <fieldset class="plg-panel plg-form-section plg-display-fields">
-                <legend>首页展示</legend>
+                <legend>封面与首页展示</legend>
+                <div id="panel-cover_image-section">{% formattedfield field=form.cover_image %}</div>
                 {% for field in display.hidden_fields %}{{ field }}{% endfor %}
                 {% for field in display.visible_fields %}{% formattedfield field=field %}{% endfor %}
             </fieldset>
         {% endif %}
-        <div class="plg-editor-actions">
+        <div class="plg-editor-actions plg-save-actions">
             <button class="plg-button plg-button-secondary" type="submit" name="action" value="preview" formtarget="_blank">预览当前编辑</button>
             <button class="plg-button plg-button-secondary" type="submit" name="action" value="draft">保存草稿</button>
             {% if can_publish %}

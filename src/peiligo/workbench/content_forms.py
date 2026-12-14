@@ -6,9 +6,8 @@ from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.urls import reverse
-from django.utils.functional import cached_property
 from home.display import Slot, supports_display
-from notices.models import EventFieldsMixin
+from notices.models import EventFieldsMixin, NoticePage
 from wagtail.admin.panels import FieldPanel, ObjectList, TitleFieldPanel
 from wagtail.admin.panels.model_utils import expand_panel_list
 from wagtail.admin.telepath import register
@@ -21,6 +20,10 @@ from .choosers import media_choosers
 from .media import media_queryset
 
 DISPLAY_FIELDS = {Slot.CAROUSEL: "加入轮播图", Slot.CAMPUS_NEWS: "加入校园快讯"}
+
+
+class AdminStreamBlock(StreamBlock):
+    pass
 
 
 class TeacherStreamBlock(StreamBlock):
@@ -72,19 +75,72 @@ class TeacherStreamBlock(StreamBlock):
         return super().clean(value)
 
 
+class AdminStreamBlockAdapter(StreamBlockAdapter):
+    js_constructor = "peiligo.AdminStreamBlock"
+
+
 class TeacherStreamBlockAdapter(StreamBlockAdapter):
     js_constructor = "peiligo.TeacherStreamBlock"
 
-    @cached_property
-    def media(self):
-        return super().media + forms.Media(js=["js/workbench-content.js"])
 
-
+register(AdminStreamBlockAdapter(), AdminStreamBlock)
 register(TeacherStreamBlockAdapter(), TeacherStreamBlock)
 
 
 class ContentEditorForm(ParentContextPageForm):
-    def scope_media(self, access):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and "body" in self.fields and not self.initial["body"]:
+            self.initial["body"] = self.fields["body"].block.to_python([("paragraph", "")])
+        for name in ("event_start_at", "event_end_at", "expire_at"):
+            if name in self.fields:
+                self.fields[name].widget = forms.DateTimeInput(
+                    attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+                )
+        if "last_confirmed_on" in self.fields:
+            self.fields["last_confirmed_on"].widget = forms.DateInput(
+                attrs={"type": "date"}, format="%Y-%m-%d"
+            )
+        if "expire_at" in self.fields:
+            self.fields["expire_at"].label = "有效期"
+        if isinstance(self.instance, NoticePage):
+            self.fields["expire_at"].help_text = "发布通知时必填，请选择未来的时间。"
+        if "event_start_at" in self.fields:
+            self.fields["event_start_at"].help_text = "发布活动时须填写开始和结束时间，线下活动还须填写地点。"
+
+    def configure_editor(self, access):
+        if "summary" in self.fields:
+            self.fields["summary"].widget.attrs["rows"] = 3
+        if "cover_image" in self.fields:
+            self.fields["cover_image"].label = "封面图"
+            self.fields["cover_image"].help_text = "显示在正文上方，也用作首页轮播图。推荐 1600 × 600。"
+        if "image" in self.fields:
+            self.fields["image"].label = "原有配图"
+            self.fields["image"].help_text = "仅保留在内容记录中。要在文章中显示，请在正文里插入图片。"
+        if "attachments" in self.fields:
+            field = self.fields["attachments"]
+            field.label = "文末下载附件"
+            field.help_text = "读者可以在正文下方下载这些文件。"
+            field.widget.attrs["hidden"] = True
+        if "body" in self.fields:
+            field = self.fields["body"]
+            field.help_text = "把光标放到要插图的位置，点「插入图片」。用上下箭头调整顺序。"
+            original = self.initial["body"]
+            if access.is_admin:
+                field.block = AdminStreamBlock(
+                    field.block.child_blocks.items(), min_num=field.block.meta.min_num
+                )
+            else:
+                field.block = TeacherStreamBlock(field.block, original, access)
+            self.initial["body"] = field.block.to_python(original.get_prep_value())
+            field.widget = BlockWidget(field.block)
+
+        if access.is_admin:
+            return
+        for name in ("discipline", "material_type", "category"):
+            if name in self.fields:
+                field = self.fields[name]
+                field.widget = forms.Select(choices=field.choices)
         for name, kind in (
             ("image", "images"),
             ("cover_image", "images"),
@@ -94,20 +150,14 @@ class ContentEditorForm(ParentContextPageForm):
                 continue
             field = self.fields[name]
             scope = media_queryset(access, kind, action="choose")
-            value = self.initial.get(name)
-            existing = (value,) if name != "attachments" and value else value or ()
+            value = self.initial[name]
+            existing = field.prepare_value(value) if name == "attachments" else (value,)
             field.queryset = field.queryset.filter(
                 Q(pk__in=scope.values("pk")) | Q(pk__in=existing)
             )
             if name != "attachments":
                 field.widget = media_choosers[kind].widget_class()
                 field.widget.queryset = field.queryset
-        if "body" in self.fields:
-            field = self.fields["body"]
-            original = self.initial["body"]
-            field.block = TeacherStreamBlock(field.block, original, access)
-            self.initial["body"] = field.block.to_python(original.get_prep_value())
-            field.widget = BlockWidget(field.block)
 
     def _post_clean(self):
         self.instance._workbench_draft = self.is_deferred_validation
@@ -126,6 +176,7 @@ def content_panel(page, parent, *, is_admin):
         )
         for panel in expand_panel_list(model, model.content_panels)
         if getattr(panel, "field_name", None) != "department"
+        and (getattr(panel, "field_name", None) != "image" or page.image_id)
         and (event_fields or panel not in EventFieldsMixin.event_panels)
         and (
             is_admin

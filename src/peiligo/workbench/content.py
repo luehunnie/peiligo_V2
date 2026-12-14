@@ -12,7 +12,7 @@ from notices.lifecycle import (
     LIFECYCLE_LIVE,
     LIFECYCLE_UNPUBLISHED,
 )
-from search.services import TYPE_IDENTIFIERS, TYPE_LABELS
+from search.services import TYPE_IDENTIFIERS, TYPE_LABELS, type_identifier
 from wagtail.models import PageLogEntry
 
 from .content_forms import DISPLAY_FIELDS, DisplaySelectionForm, content_panel
@@ -20,6 +20,13 @@ from .content_forms import DISPLAY_FIELDS, DisplaySelectionForm, content_panel
 ARCHIVE_ACTION = "workbench.archive"
 RESTORE_ACTION = "workbench.restore"
 DISPLAY_SELECTION_KEY = "workbench_display_selection"
+TYPE_ICONS = {
+    "notice": "mail",
+    "article": "doc-full",
+    "material": "folder-open-inverse",
+    "software": "desktop",
+    "guide": "help",
+}
 LIFECYCLE_ARCHIVED = "archived"
 CONTENT_STATUS_LABELS = {
     LIFECYCLE_DRAFT: "草稿",
@@ -74,8 +81,12 @@ def publish(request):
         "workbench/publish.html",
         {
             "page_title": "内容发布",
-            "types": TYPE_LABELS.items(),
+            "types": [
+                (key, label.removesuffix("页"), TYPE_ICONS[key])
+                for key, label in TYPE_LABELS.items()
+            ],
             "kind": kind,
+            "type_label": TYPE_LABELS[kind].removesuffix("页"),
             "choices": creation_choices(request, TYPE_IDENTIFIERS[kind]),
             "drafts": drafts[:5],
         },
@@ -183,8 +194,7 @@ def editor(request, draft, parent, *, page=None, can_publish, can_restore=False,
         parent_page=parent,
         for_user=request.user,
     )
-    if not access.is_admin:
-        form.scope_media(access)
+    form.configure_editor(access)
     display = None
     if supports_display(draft):
         display = DisplaySelectionForm(
@@ -216,17 +226,19 @@ def editor(request, draft, parent, *, page=None, can_publish, can_restore=False,
     if submitted:
         form.restore_required_fields()
 
+    kind = type_identifier(type(draft))
+    action_label = "恢复发布" if restoring else ("编辑" if page else "新建")
     return render(
         request,
         "workbench/content_editor.html",
         {
-            "page_title": "恢复发布" if restoring else ("编辑内容" if page else "新建内容"),
+            "page_title": action_label + TYPE_LABELS[kind].removesuffix("页"),
             "active_section": "workbench:publish",
             "page": page,
             "status": content_status(page) if page else None,
             "parent": parent,
             "section": parent.get_parent(),
-            "kind": draft.get_verbose_name(),
+            "kind": kind,
             "editor": panel.get_bound_panel(instance=draft, request=request, form=form),
             "form": form,
             "display": display,

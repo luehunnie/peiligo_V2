@@ -19,6 +19,25 @@ ADMIN_ONLY_WORKBENCH_VIEWS = {
 }
 
 
+def admin_section(match):
+    if match.view_name == "home_display_admin":
+        return match.view_name
+    if match.namespace in {"wagtailimages", "wagtaildocs"}:
+        return "workbench:media"
+    if match.namespace in {"wagtailusers_users", "wagtailusers_groups"}:
+        return "workbench:users"
+    if match.view_name.startswith(("wagtailadmin_explore", "wagtailadmin_pages:")):
+        return "workbench:content"
+    if match.view_name == "wagtail_bulk_action":
+        return {
+            "image": "workbench:media",
+            "document": "workbench:media",
+            "user": "workbench:users",
+            "page": "workbench:content",
+        }.get(match.kwargs["model_name"], "workbench:system")
+    return "workbench:system"
+
+
 class WorkbenchAccessMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -45,3 +64,5 @@ class WorkbenchAccessMiddleware:
                 raise PermissionDenied
         elif not access.is_admin and match.view_name != "passwordgate_change":
             raise PermissionDenied
+        elif access.is_admin:
+            request.workbench_section = admin_section(match)
