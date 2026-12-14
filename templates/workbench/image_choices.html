@@ -1,0 +1,5 @@
+{% extends "wagtailimages/chooser/results.html" %}
+
+{% block no_items_message %}
+    <p>媒体库里还没有图片。{% if can_create %}点「从本地上传」添加图片。{% endif %}</p>
+{% endblock %}
