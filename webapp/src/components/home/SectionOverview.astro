@@ -46,26 +46,13 @@ const { lists } = Astro.props;
 
   .overview-list {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: min(88%, 320px);
     gap: 10px;
-    padding-bottom: 14px;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--ink-2) transparent;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
   }
 
   .overview-group {
-    scroll-snap-align: start;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
-  }
-
-  .overview-group:last-child {
-    scroll-snap-align: end;
   }
 
   .tone-jishi {
@@ -152,7 +139,23 @@ const { lists } = Astro.props;
     }
 
     .overview-list {
+      grid-auto-flow: column;
+      grid-auto-columns: min(88%, 320px);
       gap: 14px;
+      padding-bottom: 14px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ink-2) transparent;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+    }
+
+    .overview-group {
+      scroll-snap-align: start;
+    }
+
+    .overview-group:last-child {
+      scroll-snap-align: end;
     }
   }
 </style>
