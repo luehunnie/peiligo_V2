@@ -21,6 +21,7 @@ from notices.models import ArticlePage, Tag
 from resources.models import Discipline, MaterialPage, MaterialType, Platform
 from search.services import TYPE_IDENTIFIERS
 from wagtail.admin.rich_text.editors.draftail import DraftailRichTextArea
+from wagtail.documents import get_document_model
 from wagtail.images import get_image_model
 from wagtail.models import Page, PageLogEntry
 
@@ -136,6 +137,8 @@ class WorkbenchContentTests(TestCase):
             [public.pk, foreign.pk, draft.pk],
         )
         self.assertEqual(response.context["statistic"]["value"], 2)
+        published_at = timezone.localtime(foreign.last_published_at).strftime("%Y-%m-%d %H:%M")
+        self.assertContains(response, f"发布于 {published_at}")
         response = self.client.get(management, {"section": "guide", "status": "live"})
         self.assertEqual(response.context["rows"], [])
         self.assertEqual(response.context["statistic"]["value"], 0)
@@ -382,6 +385,9 @@ class WorkbenchContentTests(TestCase):
         self.assertEqual(
             set(HomeDisplayEntry.objects.values_list("pk", "joined_at")), original_entries
         )
+        detail = self.client.get(f"/api/v1/pages{page.url.rstrip('/')}").json()
+        self.assertEqual(detail["slug"], "第一版文章")
+        self.assertEqual(detail["title"], "第二版公开")
 
         unpublish = reverse("workbench:content_unpublish", args=[page.pk])
         archive = reverse("workbench:content_archive", args=[page.pk])
@@ -484,6 +490,10 @@ class WorkbenchContentTests(TestCase):
                 self.assertNotContains(response, 'name="go_live_at"')
                 for field in fields:
                     self.assertContains(response, f'name="{field}"')
+                for field in ("discipline", "material_type", "category"):
+                    if field in fields:
+                        self.assertContains(response, f'<select name="{field}"')
+                        self.assertContains(response, f'<option value="{fields[field]}">')
                 if section != "events":
                     self.assertNotContains(response, 'name="event_start_at"')
                 if kind == "software":
@@ -495,6 +505,8 @@ class WorkbenchContentTests(TestCase):
                 )
                 page = TYPE_IDENTIFIERS[kind].objects.get(title=title, live=True)
                 self.assertContains(self.client.get(page.url), title)
+                detail = self.client.get(f"/api/v1/pages{page.url.rstrip('/')}")
+                self.assertEqual(detail.json()["title"], title)
 
     def test_department_authorization_and_existing_admin_blocks(self):
         media_root = self.enterContext(TemporaryDirectory())
@@ -507,6 +519,11 @@ class WorkbenchContentTests(TestCase):
             )
             for dept in self.departments
         ]
+        document = get_document_model().objects.create(
+            collection=department_media_collections(self.departments[0]).get(),
+            title="教务附件",
+            file=media_upload("documents"),
+        )
         create = self.create_url()
         foreign_create = self.create_url(department="students")
         table_value = json.dumps({"data": [["既有表格"]], "table_header_choice": "neither"})
@@ -516,6 +533,7 @@ class WorkbenchContentTests(TestCase):
             create,
             {
                 **article_data("管理员草稿", "draft"),
+                "attachments": [document.pk],
                 **stream_data(table, ("image", images[1].pk, "")),
             },
         )
@@ -587,11 +605,13 @@ class WorkbenchContentTests(TestCase):
         self.assertEqual(editor.status_code, 200)
         self.assertIn(json.dumps("既有表格")[1:-1], editor.content.decode())
         self.assertContains(editor, "peiligo.TeacherStreamBlock")
+        self.assertContains(editor, f'<option value="{document.pk}" selected>教务附件</option>')
         self.assertRedirects(
             self.client.post(
                 edit,
                 {
                     **article_data("教师接续编辑", "draft"),
+                    "attachments": [document.pk],
                     **stream_data(
                         ("table", table_value, original[0].id),
                         ("image", images[1].pk, original[1].id),
@@ -604,6 +624,7 @@ class WorkbenchContentTests(TestCase):
         body = list(page.get_latest_revision_as_object().body)
         self.assertEqual(body[0].value["data"], [["既有表格"]])
         self.assertEqual(body[1].value, images[1])
+        self.assertEqual(page.get_latest_revision_as_object().attachments.get(), document)
 
     def test_automatic_expiry_keeps_the_article_readable_and_removes_display(self):
         self.client.force_login(self.teacher)

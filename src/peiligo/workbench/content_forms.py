@@ -6,9 +6,8 @@ from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.urls import reverse
-from django.utils.functional import cached_property
 from home.display import Slot, supports_display
-from notices.models import EventFieldsMixin
+from notices.models import EventFieldsMixin, NoticePage
 from wagtail.admin.panels import FieldPanel, ObjectList, TitleFieldPanel
 from wagtail.admin.panels.model_utils import expand_panel_list
 from wagtail.admin.telepath import register
@@ -75,16 +74,36 @@ class TeacherStreamBlock(StreamBlock):
 class TeacherStreamBlockAdapter(StreamBlockAdapter):
     js_constructor = "peiligo.TeacherStreamBlock"
 
-    @cached_property
-    def media(self):
-        return super().media + forms.Media(js=["js/workbench-content.js"])
-
 
 register(TeacherStreamBlockAdapter(), TeacherStreamBlock)
 
 
 class ContentEditorForm(ParentContextPageForm):
-    def scope_media(self, access):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and "body" in self.fields and not self.initial["body"]:
+            self.initial["body"] = self.fields["body"].block.to_python([("paragraph", "")])
+        for name in ("event_start_at", "event_end_at", "expire_at"):
+            if name in self.fields:
+                self.fields[name].widget = forms.DateTimeInput(
+                    attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+                )
+        if "last_confirmed_on" in self.fields:
+            self.fields["last_confirmed_on"].widget = forms.DateInput(
+                attrs={"type": "date"}, format="%Y-%m-%d"
+            )
+        if "expire_at" in self.fields:
+            self.fields["expire_at"].label = "有效期"
+        if isinstance(self.instance, NoticePage):
+            self.fields["expire_at"].help_text = "发布通知时必填，请选择未来的时间。"
+        if "event_start_at" in self.fields:
+            self.fields["event_start_at"].help_text = "发布活动时须填写开始和结束时间，线下活动还须填写地点。"
+
+    def scope_for_teacher(self, access):
+        for name in ("discipline", "material_type", "category"):
+            if name in self.fields:
+                field = self.fields[name]
+                field.widget = forms.Select(choices=field.choices)
         for name, kind in (
             ("image", "images"),
             ("cover_image", "images"),
@@ -94,8 +113,8 @@ class ContentEditorForm(ParentContextPageForm):
                 continue
             field = self.fields[name]
             scope = media_queryset(access, kind, action="choose")
-            value = self.initial.get(name)
-            existing = (value,) if name != "attachments" and value else value or ()
+            value = self.initial[name]
+            existing = field.prepare_value(value) if name == "attachments" else (value,)
             field.queryset = field.queryset.filter(
                 Q(pk__in=scope.values("pk")) | Q(pk__in=existing)
             )

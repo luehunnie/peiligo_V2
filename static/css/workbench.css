@@ -1378,6 +1378,42 @@
 .plg-form { max-width: 42rem; }
 .plg-content-editor { max-width: 58rem; }
 .plg-content-editor [data-comment-add] { display: none; }
+.plg-content-editor :is(input, select, textarea, button, [contenteditable], .w-panel, .plg-editor-errors) {
+    scroll-margin-block: 4.5rem;
+}
+
+.plg-editor-errors {
+    margin-block: 1rem;
+    padding: 0.75rem 1rem;
+    border-inline-start: 3px solid var(--plg-danger-link);
+    background: var(--plg-surface-subtle);
+    color: var(--plg-danger-link);
+}
+
+.plg-editor-errors strong { display: block; }
+.plg-editor-errors a {
+    display: inline-block;
+    padding-block: 0.5rem;
+    margin-inline-end: 1rem;
+    text-decoration: underline;
+}
+
+.plg-content-editor .c-sf-add-button {
+    display: inline-flex;
+    gap: 0.375rem;
+    width: auto;
+    height: 2.75rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--plg-radius-sm);
+    background: var(--plg-brand-soft);
+    color: var(--plg-link);
+    font-size: 14px;
+}
+
+.plg-content-editor .c-sf-add-button::after { content: "添加正文块"; }
+.plg-content-editor .public-DraftEditor-content { min-height: 7rem; }
+.plg-content-editor .plg-button,
+.plg-content-editor .chooser__choose-button { min-height: 2.75rem; }
 
 .plg-editor-actions,
 .plg-editor-context {
