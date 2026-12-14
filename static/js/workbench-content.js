@@ -83,6 +83,7 @@ class EditorBody extends window.wagtailStreamField.blocks.StreamBlock {
 
 class EditorStreamBlock extends window.wagtailStreamField.blocks.StreamBlockDefinition {
     render(...args) {
+        this.childBlockDefsByName.paragraph.widget.options.placeholder = '在这里写正文…';
         const attachment = this.childBlockDefsByName.attachment;
         if (attachment) setupAttachments(attachment.widget);
         return new EditorBody(this, ...args);
