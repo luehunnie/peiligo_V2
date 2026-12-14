@@ -9,28 +9,25 @@
     const count = slides.length;
     if (count < 2 || carousel.hasAttribute("data-carousel-enhanced")) return;
 
-    const controls = carousel.querySelector("template").content;
-    const prev = controls.querySelector(".carousel-prev");
-    const next = controls.querySelector(".carousel-next");
-    const dots = controls.querySelectorAll(".carousel-dot");
-    const toggle = controls.querySelector(".carousel-toggle");
+    carousel.append(carousel.querySelector("template").content);
+    const prev = carousel.querySelector(".carousel-prev");
+    const next = carousel.querySelector(".carousel-next");
+    const dots = carousel.querySelectorAll(".carousel-dot");
+    const progress = carousel.querySelector(".carousel-progress span").animate(
+      { transform: ["scaleX(0)", "scaleX(1)"] },
+      AUTOPLAY_INTERVAL_MS,
+    );
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let index = 0;
-    let progress;
-    let paused = false;
+    let active = slides[0];
+    let direction;
+    let moving;
     let hovering = false;
     let focused = false;
     let touch = null;
 
     function syncPlayback() {
-      if (
-        paused ||
-        hovering ||
-        focused ||
-        touch ||
-        document.hidden ||
-        motion.matches
-      ) {
+      if (hovering || focused || touch || document.hidden || motion.matches) {
         progress.pause();
       } else {
         progress.play();
@@ -42,42 +39,56 @@
       return slide.querySelector(".hero-art").cloneNode(true);
     }
 
-    function goTo(target) {
-      const onCard = slides[index].contains(document.activeElement);
-      index = (target + count) % count;
-      slides.forEach((slide, i) => {
-        slide.hidden = i !== index;
-        slide.classList.toggle("is-active", i === index);
-        if (i === index) dots[i].setAttribute("aria-current", "true");
-        else dots[i].removeAttribute("aria-current");
+    function showSlide() {
+      const outgoing = active.querySelector("a");
+      const onCard = outgoing === document.activeElement;
+      active = slides[index];
+      const incoming = active.querySelector("a");
+      slides.forEach((slide) => {
+        slide.inert = slide !== active;
       });
       prev.replaceChildren(preview(-1));
       next.replaceChildren(preview(1));
-      if (onCard) slides[index].querySelector("a").focus({ preventScroll: true });
+      if (onCard) incoming.focus({ preventScroll: true });
+      if (outgoing === incoming || motion.matches) return;
 
-      // 由进度动画本身触发翻页，暂停和恢复时共用同一段剩余时间。
-      progress?.cancel();
-      progress = dots[index].querySelector(".carousel-progress").animate(
-        { transform: ["scaleX(0)", "scaleX(1)"] },
-        AUTOPLAY_INTERVAL_MS,
+      const timing = { duration: 400, easing: "cubic-bezier(0.22, 0.7, 0.28, 1)" };
+      const exit = outgoing.animate(
+        {
+          visibility: ["visible", "visible"],
+          transform: ["none", `translateX(${-direction * 100}%)`],
+        },
+        timing,
       );
-      progress.onfinish = () => goTo(index + 1);
+      const enter = incoming.animate(
+        { transform: [`translateX(${direction * 100}%)`, "none"] },
+        timing,
+      );
+      moving = [exit, enter];
+      enter.onfinish = () => {
+        moving = null;
+        if (active !== slides[index]) showSlide();
+      };
+    }
+
+    function goTo(target) {
+      if (target !== index) direction = Math.sign(target - index);
+      index = (target + count) % count;
+      dots.forEach((dot, i) => {
+        if (i === index) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
+      });
+      // 连点时加快当前过渡，只接续最后选中的一张。
+      if (moving) moving.forEach((animation) => animation.updatePlaybackRate(3));
+      else showSlide();
+      progress.currentTime = 0;
       syncPlayback();
     }
 
+    progress.onfinish = () => goTo(index + 1);
     prev.addEventListener("click", () => goTo(index - 1));
     next.addEventListener("click", () => goTo(index + 1));
     dots.forEach((dot, i) => dot.addEventListener("click", () => goTo(i)));
-    toggle.addEventListener("click", () => {
-      paused = !paused;
-      toggle.classList.toggle("is-paused", paused);
-      toggle.setAttribute("aria-label", paused ? "继续轮播" : "暂停轮播");
-      if (!paused) {
-        hovering = false;
-        focused = false;
-      }
-      syncPlayback();
-    });
 
     carousel.addEventListener("keydown", (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -135,7 +146,6 @@
 
     document.addEventListener("visibilitychange", syncPlayback);
     motion.addEventListener("change", syncPlayback);
-    carousel.append(controls);
     carousel.setAttribute("data-carousel-enhanced", "");
     goTo(0);
   }
