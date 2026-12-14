@@ -158,13 +158,12 @@ const { items, sections, archiveHref } = Astro.props;
     border-radius: 18px;
     overflow: hidden;
     transition:
-      transform 0.2s ease,
-      box-shadow 0.2s ease;
+      background-color var(--motion-fast) ease,
+      transform var(--motion-card) ease,
+      box-shadow var(--motion-card) ease;
   }
 
   .news-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--card-shadow-hover);
     text-decoration: none;
   }
 
@@ -199,9 +198,16 @@ const { items, sections, archiveHref } = Astro.props;
     }
   }
 
-  .news-card:hover .news-art :global(svg),
-  .news-card:hover .news-img {
-    transform: scale(1.02);
+  @media (min-width: 761px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .news-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    .news-card:hover .news-art :global(svg),
+    .news-card:hover .news-img {
+      transform: scale(1.02);
+    }
   }
 
   .news-body {
@@ -216,11 +222,13 @@ const { items, sections, archiveHref } = Astro.props;
     font-size: 18px;
     font-weight: 800;
     line-height: 1.4;
-    transition: color 0.18s ease;
+    transition: color var(--motion-base) ease;
   }
 
-  .news-card:hover .news-body h3 {
-    color: var(--teal-deep);
+  @media (hover: hover) {
+    .news-card:hover .news-body h3 {
+      color: var(--teal-deep);
+    }
   }
 
   .news-body p {
@@ -277,11 +285,6 @@ const { items, sections, archiveHref } = Astro.props;
       min-height: 58px;
       padding: 9px 14px;
       border-radius: var(--radius-panel);
-    }
-
-    .news-card:hover {
-      transform: none;
-      box-shadow: none;
     }
 
     .news-art,

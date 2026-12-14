@@ -185,24 +185,41 @@ const { sections } = Astro.props;
     border-radius: 18px;
     scroll-snap-align: start;
     transition:
-      transform 0.18s ease,
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      box-shadow 0.18s ease;
+      transform var(--motion-base) ease,
+      background-color var(--motion-fast) ease,
+      border-color var(--motion-base) ease,
+      box-shadow var(--motion-base) ease;
   }
 
   .cat:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--card-shadow-hover);
     text-decoration: none;
   }
 
-  .cat .sec-ico {
-    transition: transform 0.18s ease;
+  @media (hover: hover) and (min-width: 761px) {
+    .cat:hover {
+      background: var(--cat-hover);
+    }
   }
 
-  .cat:hover .sec-ico {
-    transform: rotate(-6deg) scale(1.05);
+  @media (min-width: 761px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .cat:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    .cat .sec-ico {
+      transition: transform var(--motion-base) ease;
+    }
+
+    .cat:hover .sec-ico {
+      transform: rotate(-6deg) scale(1.05);
+    }
+  }
+
+  .cat:active {
+    background: var(--cat-hover);
+    box-shadow: none;
+    transition-duration: 0s;
   }
 
   .cat-label {
@@ -214,42 +231,27 @@ const { sections } = Astro.props;
 
   .cat-jishi {
     background: var(--coral-soft);
-  }
-
-  .cat-jishi:hover {
-    background: var(--coral-soft-hover);
+    --cat-hover: var(--coral-soft-hover);
   }
 
   .cat-huodong {
     background: var(--amber-soft);
-  }
-
-  .cat-huodong:hover {
-    background: var(--amber-soft-hover);
+    --cat-hover: var(--amber-soft-hover);
   }
 
   .cat-ziliao {
     background: var(--blue-soft);
-  }
-
-  .cat-ziliao:hover {
-    background: var(--blue-soft-hover);
+    --cat-hover: var(--blue-soft-hover);
   }
 
   .cat-gongju {
     background: var(--violet-soft);
-  }
-
-  .cat-gongju:hover {
-    background: var(--violet-soft-hover);
+    --cat-hover: var(--violet-soft-hover);
   }
 
   .cat-zhinan {
     background: var(--teal-soft);
-  }
-
-  .cat-zhinan:hover {
-    background: var(--teal-soft-hover);
+    --cat-hover: var(--teal-soft-hover);
   }
 
   @media (max-width: 760px) {
@@ -262,8 +264,7 @@ const { sections } = Astro.props;
       padding: 0;
     }
 
-    .cat,
-    .cat:hover {
+    .cat {
       width: auto;
       align-items: center;
       gap: 6px;
@@ -271,8 +272,6 @@ const { sections } = Astro.props;
       padding: 3px 0;
       border: 0;
       background: transparent;
-      box-shadow: none;
-      transform: none;
       text-align: center;
     }
 
