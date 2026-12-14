@@ -1,12 +1,17 @@
 {% extends "workbench/base.html" %}
-{% load wagtailadmin_tags %}
+{% load static wagtailadmin_tags %}
+
+{% block extra_js %}
+    {{ block.super }}
+    {% if form.body %}<script src="{% static 'js/workbench-content.js' %}"></script>{% endif %}
+{% endblock %}
 
 {% block page_actions %}
     <a href="{% url 'workbench:publish' %}">{% icon name="arrow-left" %} 返回内容发布</a>
 {% endblock %}
 
 {% block content %}
-    <form method="post" class="plg-content-editor" novalidate>
+    <form method="post" action="{{ request.path }}" class="plg-content-editor" novalidate>
         {% csrf_token %}
         <section class="plg-panel plg-form-section">
             <div class="plg-editor-context">
@@ -14,7 +19,17 @@
                 <span>{{ parent.department.name }} · {{ kind }}</span>
                 {% if status %}<span class="plg-status">{{ status }}</span>{% endif %}
             </div>
-            {{ form.non_field_errors }}
+            {% if form.errors %}
+                <div class="plg-editor-errors" role="alert" tabindex="-1" autofocus>
+                    <strong>请检查以下内容后重试</strong>
+                    {{ form.non_field_errors }}
+                    {% for field in form %}
+                        {% if field.errors %}
+                            <a href="#{% if field.name == 'body' or field.field.widget.input_type == 'hidden' %}panel-{{ field.name }}-section{% else %}{{ field.auto_id }}{% endif %}">{{ field.label }}</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
             {% component editor %}
         </section>
         {% if display %}

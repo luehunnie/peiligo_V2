@@ -9,3 +9,10 @@ class TeacherStreamBlock extends window.wagtailStreamField.blocks.StreamBlockDef
 }
 
 window.telepath.register('peiligo.TeacherStreamBlock', TeacherStreamBlock);
+
+// Draftail delays writing the latest edit to its hidden input.
+document.addEventListener('submit', (event) => {
+    for (const input of event.target.querySelectorAll('#body-root input[type="hidden"]')) {
+        input.draftailEditor?.saveState();
+    }
+});
