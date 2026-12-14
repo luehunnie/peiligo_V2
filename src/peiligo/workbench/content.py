@@ -4,7 +4,6 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods, require_safe
 from home.display import apply_display_selection, page_display_status, supports_display
 from notices.lifecycle import (
@@ -14,7 +13,6 @@ from notices.lifecycle import (
     LIFECYCLE_UNPUBLISHED,
 )
 from search.services import TYPE_IDENTIFIERS, TYPE_LABELS
-from wagtail.coreutils import find_available_slug, string_to_ascii
 from wagtail.models import PageLogEntry
 
 from .content_forms import DISPLAY_FIELDS, DisplaySelectionForm, content_panel
@@ -241,10 +239,6 @@ def editor(request, draft, parent, *, page=None, can_publish, can_restore=False,
 
 
 def save_revision(request, edited, parent, page, action, slots, can_restore):
-    # The public detail API uses an ASCII slug route. Keep published URLs stable.
-    if page is None or (page.first_published_at is None and not edited.slug.isascii()):
-        slug = slugify(string_to_ascii(edited.title))[:240]
-        edited.slug = find_available_slug(parent, slug)
     if page is None:
         parent.add_child(instance=edited)
     revision = edited.save_revision(user=request.user, log_action=True, clean=False)

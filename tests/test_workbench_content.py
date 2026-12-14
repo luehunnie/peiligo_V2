@@ -385,6 +385,9 @@ class WorkbenchContentTests(TestCase):
         self.assertEqual(
             set(HomeDisplayEntry.objects.values_list("pk", "joined_at")), original_entries
         )
+        detail = self.client.get(f"/api/v1/pages{page.url.rstrip('/')}").json()
+        self.assertEqual(detail["slug"], "第一版文章")
+        self.assertEqual(detail["title"], "第二版公开")
 
         unpublish = reverse("workbench:content_unpublish", args=[page.pk])
         archive = reverse("workbench:content_archive", args=[page.pk])
