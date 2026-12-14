@@ -320,6 +320,10 @@ a.pg:hover {
 }
 
 @media (max-width: 760px) {
+  .template-searchresults .ls-head .big-search {
+    display: none;
+  }
+
   .big-search {
     gap: 8px;
     margin: 12px 0 0;

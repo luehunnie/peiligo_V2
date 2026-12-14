@@ -7,10 +7,9 @@ interface Props {
 
 const { siteName } = Astro.props;
 const q = Astro.url.searchParams.get("q") ?? "";
-const isHome = Astro.url.pathname === "/";
 ---
 
-<header class:list={["site-header", { "home-header": isHome }]}>
+<header class="site-header">
   <div class="wrap header-grid">
     <a class="brand" href="/" aria-label={`${siteName} 首页`}>
       <img
@@ -59,9 +58,6 @@ const isHome = Astro.url.pathname === "/";
           placeholder="搜资料、活动、软件…"
           aria-label="搜索站内内容"
         />
-        {isHome && (
-          <span class="search-placeholder" aria-hidden="true">站内搜索</span>
-        )}
         <button type="submit">搜索</button>
       </form>
       <button
@@ -116,7 +112,7 @@ const isHome = Astro.url.pathname === "/";
 
   .header-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
     min-height: 68px;
@@ -206,8 +202,7 @@ const isHome = Astro.url.pathname === "/";
     color: var(--search-placeholder);
   }
 
-  .search button,
-  .search-placeholder {
+  .search button {
     display: none;
   }
 
@@ -254,8 +249,8 @@ const isHome = Astro.url.pathname === "/";
   }
 
   .theme-ico svg {
-    width: 18px;
-    height: 18px;
+    width: 100%;
+    height: 100%;
   }
 
   .theme-ico--moon {
@@ -293,119 +288,70 @@ const isHome = Astro.url.pathname === "/";
   @media (max-width: 760px) {
     .header-grid {
       max-width: 540px;
-      padding: 6px clamp(12px, 4vw, 20px) 11px;
-      gap: 4px;
-    }
-
-    .brand {
-      gap: 7px;
-      min-height: 44px;
-    }
-
-    .header-tools {
+      padding: 8px clamp(16px, 5vw, 24px) 10px;
       gap: 8px;
     }
 
+    .brand .brand-logo,
+    .theme-toggle {
+      width: 44px;
+      height: 44px;
+    }
+
+    .wordmark {
+      font-size: 24px;
+    }
+
+    .header-tools {
+      display: contents;
+    }
+
+    .theme-toggle {
+      grid-column: 2;
+      grid-row: 1;
+      color: var(--ink);
+    }
+
+    .theme-ico {
+      width: 22px;
+      height: 22px;
+    }
+
     .search {
-      padding-inline: 14px 3px;
-      color: var(--teal-deep);
+      grid-column: 1 / -1;
+      padding: 3px 3px 3px 14px;
+      border-width: 1px;
     }
 
     .search svg {
-      width: 18px;
-      height: 18px;
-      color: inherit;
+      width: 20px;
+      height: 20px;
+      color: var(--teal-deep);
     }
 
     .search input {
+      min-height: 44px;
       padding: 0;
       font-size: 16px;
     }
 
     .search button {
       display: inline-block;
-      min-width: 48px;
-      min-height: 38px;
-      padding: 0;
+      flex: none;
+      min-height: 44px;
+      padding-inline: 18px;
       border: 0;
       border-radius: var(--radius-pill);
-      background: transparent;
-      color: inherit;
+      background: var(--accent-solid);
+      color: var(--on-solid);
       font: inherit;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .theme-toggle {
-      width: 40px;
-      height: 40px;
-    }
-
-    .home-header .header-grid {
-      grid-template-columns: auto minmax(0, 1fr);
-      justify-content: space-between;
-      min-height: 0;
-      gap: 10px;
-      padding: 10px clamp(14px, 4.5vw, 22px) 8px;
-    }
-
-    .home-header .brand {
-      gap: 6px;
-      min-height: 38px;
-    }
-
-    .home-header .brand .brand-logo {
-      width: 30px;
-      height: 30px;
-    }
-
-    .home-header .wordmark {
-      font-size: 17px;
-    }
-
-    .home-header .header-tools {
-      justify-content: flex-end;
-      gap: 6px;
-    }
-
-    .home-header .search {
-      position: relative;
-      max-width: 172px;
-      min-height: 38px;
-      padding-inline: 10px 3px;
-      gap: 5px;
-      border-width: 1px;
-    }
-
-    .home-header .search svg {
-      width: 15px;
-      height: 15px;
-      color: var(--ink-2);
-    }
-
-    .home-header .search input::placeholder {
-      color: transparent;
-    }
-
-    .home-header .search input:placeholder-shown + .search-placeholder {
-      display: block;
-      position: absolute;
-      inset-inline-start: 31px;
-      color: var(--ink-2);
-      font-size: 13px;
-      pointer-events: none;
-    }
-
-    .home-header .search button {
-      min-width: 40px;
-      min-height: 36px;
-      font-size: 12px;
-    }
-
-    .home-header .theme-toggle {
-      width: 38px;
-      height: 38px;
+    .search button:hover {
+      background: var(--accent-solid-hover);
     }
   }
 
