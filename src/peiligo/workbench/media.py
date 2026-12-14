@@ -41,6 +41,13 @@ def media_queryset(access, kind, action="change"):
     return assets
 
 
+def admin_media_links(user):
+    for kind, (label, _, _, policy, namespace) in MEDIA_KINDS.items():
+        if policy.user_has_any_permission(user, ["add", "change", "delete"]):
+            icon = "image" if kind == "images" else "doc-full"
+            yield label, policy, icon, f"{namespace}:index"
+
+
 @require_safe
 def home(request):
     if not request.workbench.is_admin:
@@ -50,10 +57,10 @@ def home(request):
         "workbench/links.html",
         {
             "page_title": "媒体资源",
-            "links": (
-                ("图片", "管理全站图片", "image", "wagtailimages:index"),
-                ("文档", "管理全站文档", "doc-full", "wagtaildocs:index"),
-            ),
+            "links": [
+                (label, f"管理全站{label}", icon, route)
+                for label, _, icon, route in admin_media_links(request.user)
+            ],
         },
     )
 
