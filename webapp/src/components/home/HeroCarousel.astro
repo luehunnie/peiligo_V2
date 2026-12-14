@@ -146,11 +146,6 @@ const { items } = Astro.props;
     filter: brightness(calc(1 - 0.26 * var(--depth)));
   }
 
-  .hero[data-carousel-enhanced] .hero-art {
-    transform-origin: top;
-    transform: scale(calc(1 + var(--depth)));
-  }
-
   .hero:not([data-carousel-enhanced]) .hero-slide + .hero-slide {
     margin-top: 16px;
   }
@@ -272,7 +267,7 @@ const { items } = Astro.props;
   .hero-art {
     position: relative;
     order: -1;
-    height: clamp(138px, 40vw, 206px);
+    height: clamp(112px, 33vw, 172px);
     background: var(--hero-art-bg);
   }
 
@@ -332,6 +327,10 @@ const { items } = Astro.props;
   }
 
   @media (max-width: 760px) {
+    .hero[data-carousel-enhanced] .hero-panel > * {
+      opacity: calc(1 - 3 * var(--depth));
+    }
+
     .hero-panel::before,
     .hero-sub {
       display: none;
