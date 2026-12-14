@@ -9,98 +9,105 @@
     const count = slides.length;
     if (count < 2 || carousel.hasAttribute("data-carousel-enhanced")) return;
 
+    // 推移时两端同时露出下一张和上一张，需要至少四个卡位。
+    if (count < 4) {
+      const copies = slides.map((slide) => slide.cloneNode(true));
+      carousel.append(...copies);
+      slides.push(...copies);
+    }
     carousel.append(carousel.querySelector("template").content);
     const prev = carousel.querySelector(".carousel-prev");
     const next = carousel.querySelector(".carousel-next");
     const dots = carousel.querySelectorAll(".carousel-dot");
-    const progress = carousel.querySelector(".carousel-progress span").animate(
+    const track = carousel.querySelector(".carousel-progress");
+    const progress = track.firstElementChild.animate(
       { transform: ["scaleX(0)", "scaleX(1)"] },
       AUTOPLAY_INTERVAL_MS,
     );
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let index = 0;
-    let active = slides[0];
-    let direction;
-    let moving;
+    const wrap = (value, size = count) => ((value % size) + size) % size;
+    let position = 0;
+    let target = 0;
+    let index;
+    let frame;
     let hovering = false;
     let focused = false;
     let touch = null;
 
     function syncPlayback() {
-      if (hovering || focused || touch || document.hidden || motion.matches) {
+      if (frame || hovering || focused || touch || document.hidden || motion.matches) {
         progress.pause();
       } else {
         progress.play();
       }
     }
 
-    function preview(offset) {
-      const slide = slides[(index + offset + count) % count];
-      return slide.querySelector(".hero-art").cloneNode(true);
-    }
+    function render() {
+      const half = slides.length / 2;
+      slides.forEach((slide, i) => {
+        const offset = wrap(i - position + half, slides.length) - half;
+        slide.style.setProperty("--offset", offset);
+      });
 
-    function showSlide() {
-      const outgoing = active.querySelector("a");
-      const onCard = outgoing === document.activeElement;
-      active = slides[index];
-      const incoming = active.querySelector("a");
+      const page = Math.round(position);
+      if (index === wrap(page)) return;
+      const onCard = carousel.querySelector(".hero-card:focus");
+      const active = slides[wrap(page, slides.length)];
       slides.forEach((slide) => {
         slide.inert = slide !== active;
       });
-      prev.replaceChildren(preview(-1));
-      next.replaceChildren(preview(1));
-      if (onCard) incoming.focus({ preventScroll: true });
-      if (outgoing === incoming || motion.matches) return;
-
-      const timing = { duration: 400, easing: "cubic-bezier(0.22, 0.7, 0.28, 1)" };
-      const exit = outgoing.animate(
-        {
-          visibility: ["visible", "visible"],
-          transform: ["none", `translateX(${-direction * 100}%)`],
-        },
-        timing,
-      );
-      const enter = incoming.animate(
-        { transform: [`translateX(${direction * 100}%)`, "none"] },
-        timing,
-      );
-      moving = [exit, enter];
-      enter.onfinish = () => {
-        moving = null;
-        if (active !== slides[index]) showSlide();
-      };
+      if (onCard) active.querySelector("a").focus({ preventScroll: true });
+      dots[index]?.removeAttribute("aria-current");
+      index = wrap(page);
+      dots[index].setAttribute("aria-current", "true");
+      dots[index].append(track);
     }
 
-    function goTo(target) {
-      if (target !== index) direction = Math.sign(target - index);
-      index = (target + count) % count;
-      dots.forEach((dot, i) => {
-        if (i === index) dot.setAttribute("aria-current", "true");
-        else dot.removeAttribute("aria-current");
-      });
-      // 连点时加快当前过渡，只接续最后选中的一张。
-      if (moving) moving.forEach((animation) => animation.updatePlaybackRate(3));
-      else showSlide();
+    function goTo(page) {
+      cancelAnimationFrame(frame);
+      target = page;
+      progress.pause();
       progress.currentTime = 0;
-      syncPlayback();
+      const start = position;
+      const distance = target - start;
+      const duration = Math.min(600, 240 + Math.abs(distance) * 110);
+      const started = performance.now();
+
+      function move(now) {
+        const t = Math.min(1, (now - started) / duration);
+        if (motion.matches || !distance || t >= 1) {
+          position = target;
+          frame = null;
+          render();
+          syncPlayback();
+          return;
+        }
+        const fraction = Math.abs(distance) > 1 ? t : 1 - (1 - t) ** 3;
+        position = start + distance * fraction;
+        render();
+        frame = requestAnimationFrame(move);
+      }
+      move(started);
     }
 
-    progress.onfinish = () => goTo(index + 1);
-    prev.addEventListener("click", () => goTo(index - 1));
-    next.addEventListener("click", () => goTo(index + 1));
-    dots.forEach((dot, i) => dot.addEventListener("click", () => goTo(i)));
+    progress.onfinish = () => goTo(target + 1);
+    prev.addEventListener("click", () => goTo(target - 1));
+    next.addEventListener("click", () => goTo(target + 1));
+    dots.forEach((dot, i) => {
+      dot.addEventListener("click", () => goTo(Math.round(position) + i - index));
+    });
 
     carousel.addEventListener("keydown", (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       focused = true;
-      goTo(index + (event.key === "ArrowRight" ? 1 : -1));
+      goTo(target + (event.key === "ArrowRight" ? 1 : -1));
       if (event.target.matches(".carousel-dot")) {
-        dots[index].focus({ preventScroll: true });
+        dots[wrap(target)].focus({ preventScroll: true });
       }
     });
-    carousel.addEventListener("pointerover", (event) => {
+    carousel.addEventListener("pointerenter", (event) => {
       if (event.pointerType !== "mouse") return;
       hovering = true;
       syncPlayback();
@@ -121,6 +128,7 @@
     carousel.addEventListener(
       "touchstart",
       (event) => {
+        hovering = focused = false;
         touch = event.touches.length === 1 ? event.touches[0] : null;
         syncPlayback();
       },
@@ -138,7 +146,7 @@
       touch = null;
       if (Math.abs(dx) > Math.max(40, Math.abs(dy))) {
         event.preventDefault();
-        goTo(index + (dx < 0 ? 1 : -1));
+        goTo(target + (dx < 0 ? 1 : -1));
       } else {
         syncPlayback();
       }

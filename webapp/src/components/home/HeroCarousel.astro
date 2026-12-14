@@ -89,14 +89,17 @@ const { items } = Astro.props;
         class="carousel-preview carousel-next"
         aria-label="下一张"
       ></button>
-      <div class="carousel-progress" aria-hidden="true"><span></span></div>
       <div class="carousel-controls" data-carousel-controls>
         {items.map((_, index) => (
           <button
             type="button"
             class="carousel-dot"
             aria-label={`转到第 ${index + 1} 张`}
-          ></button>
+          >
+            {index === 0 && (
+              <span class="carousel-progress" aria-hidden="true"><span></span></span>
+            )}
+          </button>
         ))}
       </div>
     </template>
@@ -109,6 +112,7 @@ const { items } = Astro.props;
     display: grid;
     grid-template-columns: var(--peek) minmax(0, 1fr) var(--peek);
     margin-inline: -10px;
+    overflow-x: clip;
     isolation: isolate;
     touch-action: pan-y pinch-zoom;
   }
@@ -121,26 +125,30 @@ const { items } = Astro.props;
     border-radius: var(--radius-card);
   }
 
-  .hero-slide:not([inert]) {
+  .hero:not([data-carousel-enhanced]) .hero-slide,
+  .hero[data-carousel-enhanced]::before {
     box-shadow: var(--hero-shadow);
-    z-index: 2;
   }
 
-  .hero-slide[inert] .hero-card {
-    visibility: hidden;
+  .hero[data-carousel-enhanced]::before {
+    content: "";
+    grid-area: 1 / 2;
+    border-radius: var(--radius-card);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .carousel-preview .hero-art {
-      animation: preview-in var(--motion-media) ease-out;
-    }
+  .hero[data-carousel-enhanced] .hero-slide {
+    --side: clamp(-1, var(--offset), 1);
+    --depth: max(var(--side), -1 * var(--side));
+    --crop: calc((100% - var(--peek)) / 2);
+    transform: translateX(calc(var(--side) * var(--crop) + var(--offset) * var(--peek)))
+      scaleY(calc(1 - 0.1 * var(--depth)));
+    clip-path: inset(0 calc(var(--depth) * var(--crop)) round var(--radius-card));
+    filter: brightness(calc(1 - 0.26 * var(--depth)));
   }
 
-  @keyframes preview-in {
-    from {
-      opacity: 0.6;
-      transform: scale(1.06);
-    }
+  .hero[data-carousel-enhanced] .hero-art {
+    transform-origin: top;
+    transform: scale(calc(1 + var(--depth)));
   }
 
   .hero:not([data-carousel-enhanced]) .hero-slide + .hero-slide {
@@ -336,8 +344,19 @@ const { items } = Astro.props;
       margin-inline: 0;
     }
 
-    .hero-slide {
+    .hero-slide,
+    .hero[data-carousel-enhanced]::before {
       border-radius: var(--radius-hero);
+    }
+
+    .hero[data-carousel-enhanced] .hero-slide {
+      /* 两侧各占容器的 1/8，换算到中间卡片宽度为 1/6。 */
+      --peek: calc(100% / 6);
+      clip-path: inset(0 calc(var(--depth) * var(--crop)) round var(--radius-hero));
+    }
+
+    .hero[data-carousel-enhanced] .hero-art {
+      transform: translateX(calc(-50% * var(--depth)));
     }
 
     .hero-card {
@@ -394,6 +413,7 @@ const { items } = Astro.props;
   .carousel-preview {
     position: relative;
     grid-area: 1 / 1;
+    z-index: 2;
     align-self: center;
     height: 90%;
     min-width: 44px;
@@ -404,24 +424,6 @@ const { items } = Astro.props;
     grid-column: 3;
     justify-self: end;
     width: 100%;
-  }
-
-  .carousel-preview .hero-art {
-    position: absolute;
-    inset: 0 -32px 0 0;
-    height: auto;
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    filter: brightness(0.74);
-    transition: filter var(--motion-base);
-  }
-
-  .carousel-next .hero-art {
-    inset: 0 0 0 -32px;
-  }
-
-  .carousel-preview:hover .hero-art {
-    filter: brightness(0.9);
   }
 
   .carousel-preview::before,
@@ -478,32 +480,21 @@ const { items } = Astro.props;
     outline-offset: -2px;
   }
 
-  .carousel-dot::before {
+  .carousel-dot:not([aria-current])::before {
     content: "";
-    width: 30px;
+    width: 10px;
     height: 10px;
-    clip-path: inset(0 10px round var(--radius-pill));
+    border-radius: var(--radius-pill);
     background: var(--teal);
-    transition:
-      clip-path var(--motion-base) ease,
-      background-color var(--motion-base) ease;
-  }
-
-  .carousel-dot[aria-current]::before {
-    clip-path: inset(0 round var(--radius-pill));
-    background: var(--yellow);
   }
 
   .carousel-progress {
-    grid-area: 1 / 2;
-    align-self: end;
-    z-index: 3;
-    height: 4px;
-    margin: 0 var(--radius-card) 6px;
+    width: 30px;
+    height: 10px;
     border-radius: var(--radius-pill);
     overflow: hidden;
-    background: var(--hero-dot);
-    pointer-events: none;
+    background: var(--hero-panel-bg);
+    box-shadow: inset 0 0 0 1px var(--yellow);
   }
 
   .carousel-progress span {
@@ -515,7 +506,7 @@ const { items } = Astro.props;
 
   @media (prefers-reduced-motion: reduce) {
     .carousel-progress {
-      display: none;
+      background: var(--yellow);
     }
   }
 </style>
