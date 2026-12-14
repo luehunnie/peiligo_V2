@@ -39,7 +39,7 @@ function trimSplitLine(state, line) {
     return EditorState.push(state, ContentState.createFromBlockArray(blocks.toArray()), 'remove-range');
 }
 
-class TeacherBody extends window.wagtailStreamField.blocks.StreamBlock {
+class EditorBody extends window.wagtailStreamField.blocks.StreamBlock {
     _createInsertionControl(element, options) {
         const control = super._createInsertionControl(element, options);
         const bar = control.element;
@@ -81,7 +81,15 @@ class TeacherBody extends window.wagtailStreamField.blocks.StreamBlock {
     }
 }
 
-class TeacherStreamBlock extends window.wagtailStreamField.blocks.StreamBlockDefinition {
+class EditorStreamBlock extends window.wagtailStreamField.blocks.StreamBlockDefinition {
+    render(...args) {
+        const attachment = this.childBlockDefsByName.attachment;
+        if (attachment) setupAttachments(attachment.widget);
+        return new EditorBody(this, ...args);
+    }
+}
+
+class TeacherStreamBlock extends EditorStreamBlock {
     constructor(...args) {
         super(...args);
         // Keep the full definition for existing blocks and limit the insertion menu.
@@ -89,14 +97,9 @@ class TeacherStreamBlock extends window.wagtailStreamField.blocks.StreamBlockDef
             .map(([group, definitions]) => [group, definitions.filter(({ name }) => name !== 'table')])
             .filter(([, definitions]) => definitions.length);
     }
-
-    render(...args) {
-        const attachment = this.childBlockDefsByName.attachment;
-        if (attachment) setupAttachments(attachment.widget);
-        return new TeacherBody(this, ...args);
-    }
 }
 
+window.telepath.register('peiligo.AdminStreamBlock', EditorStreamBlock);
 window.telepath.register('peiligo.TeacherStreamBlock', TeacherStreamBlock);
 
 // Draftail delays writing the latest edit to its hidden input.

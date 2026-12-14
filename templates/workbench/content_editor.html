@@ -35,40 +35,34 @@
                     {% endfor %}
                 </div>
             {% endif %}
-            {% if request.workbench.is_admin %}
-                {% component editor %}
-            {% else %}
-                {% if form.body %}
-                    <template id="body-insert">
-                        <button type="button" class="plg-button plg-button-secondary" data-paragraph>
-                            {% icon name="plus" %}添加段落
-                        </button>
-                        <button type="button" class="plg-button plg-button-secondary" data-image>
-                            {% icon name="image" %}插入图片
-                        </button>
-                    </template>
-                {% endif %}
-                {% for child in editor.visible_children %}
-                    {% if child.field_name != "cover_image" %}
-                        <div class="plg-editor-field" id="panel-{{ child.field_name }}-section">
-                            {% include "wagtailadmin/panels/multi_field_panel_child.html" %}
-                            {% if child.field_name == "attachments" %}
-                                <ul class="plg-attachments" aria-live="polite"></ul>
-                                <button type="button" class="plg-button plg-button-secondary" data-attach>
-                                    {% icon name="doc-full" %}选择或上传附件
-                                </button>
-                            {% endif %}
-                        </div>
-                    {% endif %}
-                {% endfor %}
+            {% if form.body %}
+                <template id="body-insert">
+                    <button type="button" class="plg-button plg-button-secondary" data-paragraph>
+                        {% icon name="plus" %}添加段落
+                    </button>
+                    <button type="button" class="plg-button plg-button-secondary" data-image>
+                        {% icon name="image" %}插入图片
+                    </button>
+                </template>
             {% endif %}
+            {% for child in editor.visible_children %}
+                {% if child.field_name != "cover_image" or not display %}
+                    <div class="plg-editor-field" id="panel-{{ child.field_name }}-section">
+                        {% include "wagtailadmin/panels/multi_field_panel_child.html" %}
+                        {% if child.field_name == "attachments" %}
+                            <ul class="plg-attachments" aria-live="polite"></ul>
+                            <button type="button" class="plg-button plg-button-secondary" data-attach>
+                                {% icon name="doc-full" %}选择或上传附件
+                            </button>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
         </section>
         {% if display %}
             <fieldset class="plg-panel plg-form-section plg-display-fields">
-                <legend>{% if not request.workbench.is_admin %}封面与{% endif %}首页展示</legend>
-                {% if not request.workbench.is_admin %}
-                    <div id="panel-cover_image-section">{% formattedfield field=form.cover_image %}</div>
-                {% endif %}
+                <legend>封面与首页展示</legend>
+                <div id="panel-cover_image-section">{% formattedfield field=form.cover_image %}</div>
                 {% for field in display.hidden_fields %}{{ field }}{% endfor %}
                 {% for field in display.visible_fields %}{% formattedfield field=field %}{% endfor %}
             </fieldset>

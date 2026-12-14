@@ -22,6 +22,10 @@ from .media import media_queryset
 DISPLAY_FIELDS = {Slot.CAROUSEL: "加入轮播图", Slot.CAMPUS_NEWS: "加入校园快讯"}
 
 
+class AdminStreamBlock(StreamBlock):
+    pass
+
+
 class TeacherStreamBlock(StreamBlock):
     def __init__(self, original_block, original_value, access):
         blocks = deepcopy(original_block.child_blocks)
@@ -71,10 +75,15 @@ class TeacherStreamBlock(StreamBlock):
         return super().clean(value)
 
 
+class AdminStreamBlockAdapter(StreamBlockAdapter):
+    js_constructor = "peiligo.AdminStreamBlock"
+
+
 class TeacherStreamBlockAdapter(StreamBlockAdapter):
     js_constructor = "peiligo.TeacherStreamBlock"
 
 
+register(AdminStreamBlockAdapter(), AdminStreamBlock)
 register(TeacherStreamBlockAdapter(), TeacherStreamBlock)
 
 
@@ -99,7 +108,7 @@ class ContentEditorForm(ParentContextPageForm):
         if "event_start_at" in self.fields:
             self.fields["event_start_at"].help_text = "发布活动时须填写开始和结束时间，线下活动还须填写地点。"
 
-    def scope_for_teacher(self, access):
+    def configure_editor(self, access):
         if "summary" in self.fields:
             self.fields["summary"].widget.attrs["rows"] = 3
         if "cover_image" in self.fields:
@@ -108,6 +117,26 @@ class ContentEditorForm(ParentContextPageForm):
         if "image" in self.fields:
             self.fields["image"].label = "原有配图"
             self.fields["image"].help_text = "仅保留在内容记录中。要在文章中显示，请在正文里插入图片。"
+        if "attachments" in self.fields:
+            field = self.fields["attachments"]
+            field.label = "文末下载附件"
+            field.help_text = "读者可以在正文下方下载这些文件。"
+            field.widget.attrs["hidden"] = True
+        if "body" in self.fields:
+            field = self.fields["body"]
+            field.help_text = "把光标放到要插图的位置，点「插入图片」。用上下箭头调整顺序。"
+            original = self.initial["body"]
+            if access.is_admin:
+                field.block = AdminStreamBlock(
+                    field.block.child_blocks.items(), min_num=field.block.meta.min_num
+                )
+            else:
+                field.block = TeacherStreamBlock(field.block, original, access)
+            self.initial["body"] = field.block.to_python(original.get_prep_value())
+            field.widget = BlockWidget(field.block)
+
+        if access.is_admin:
+            return
         for name in ("discipline", "material_type", "category"):
             if name in self.fields:
                 field = self.fields[name]
@@ -126,20 +155,9 @@ class ContentEditorForm(ParentContextPageForm):
             field.queryset = field.queryset.filter(
                 Q(pk__in=scope.values("pk")) | Q(pk__in=existing)
             )
-            if name == "attachments":
-                field.label = "文末下载附件"
-                field.help_text = "读者可以在正文下方下载这些文件。"
-                field.widget.attrs["hidden"] = True
-            else:
+            if name != "attachments":
                 field.widget = media_choosers[kind].widget_class()
                 field.widget.queryset = field.queryset
-        if "body" in self.fields:
-            field = self.fields["body"]
-            field.help_text = "把光标放到要插图的位置，点「插入图片」。用上下箭头调整顺序。"
-            original = self.initial["body"]
-            field.block = TeacherStreamBlock(field.block, original, access)
-            self.initial["body"] = field.block.to_python(original.get_prep_value())
-            field.widget = BlockWidget(field.block)
 
     def _post_clean(self):
         self.instance._workbench_draft = self.is_deferred_validation
@@ -158,7 +176,7 @@ def content_panel(page, parent, *, is_admin):
         )
         for panel in expand_panel_list(model, model.content_panels)
         if getattr(panel, "field_name", None) != "department"
-        and (is_admin or getattr(panel, "field_name", None) != "image" or page.image_id)
+        and (getattr(panel, "field_name", None) != "image" or page.image_id)
         and (event_fields or panel not in EventFieldsMixin.event_panels)
         and (
             is_admin

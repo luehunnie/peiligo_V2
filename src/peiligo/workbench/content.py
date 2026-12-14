@@ -194,8 +194,7 @@ def editor(request, draft, parent, *, page=None, can_publish, can_restore=False,
         parent_page=parent,
         for_user=request.user,
     )
-    if not access.is_admin:
-        form.scope_for_teacher(access)
+    form.configure_editor(access)
     display = None
     if supports_display(draft):
         display = DisplaySelectionForm(

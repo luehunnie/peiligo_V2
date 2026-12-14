@@ -508,6 +508,17 @@ class WorkbenchContentTests(TestCase):
                 detail = self.client.get(f"/api/v1/pages{page.url.rstrip('/')}")
                 self.assertEqual(detail.json()["title"], title)
 
+    def test_admin_article_editor_uses_native_choosers_with_inline_controls(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(self.create_url())
+        self.assertContains(response, "添加段落")
+        self.assertContains(response, "插入图片")
+        self.assertContains(response, "选择或上传附件")
+        self.assertContains(response, "peiligo.AdminStreamBlock")
+        self.assertContains(response, reverse("wagtailimages_chooser:choose"))
+        self.assertContains(response, reverse("wagtaildocs_chooser:choose"))
+        self.assertContains(response, reverse("wagtailadmin_choose_page"))
+
     def test_editor_reuses_department_uploads_across_preview_error_and_save(self):
         media_root = self.enterContext(TemporaryDirectory())
         self.enterContext(override_settings(MEDIA_ROOT=media_root))
