@@ -366,6 +366,10 @@ export function createApiClient(
     const result = await callOperation<T>(operationId, path, query);
     if (result.ok || NEVER_STALE.has(operationId)) return result;
     const url = buildUrl(operationId, path, query);
+    if (result.reason === "not-found") {
+      staleCache.delete(url);
+      return result;
+    }
     const cached = staleCache.get(url);
     if (cached && now() - cached.storedAt <= STALE_WINDOW_MS) {
       // 陈旧回退留痕（契约 4）：服务器日志一行，页面不再各自记
