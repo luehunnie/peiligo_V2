@@ -508,6 +508,65 @@ class WorkbenchContentTests(TestCase):
                 detail = self.client.get(f"/api/v1/pages{page.url.rstrip('/')}")
                 self.assertEqual(detail.json()["title"], title)
 
+    def test_editor_reuses_department_uploads_across_preview_error_and_save(self):
+        media_root = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media_root))
+        self.client.force_login(self.teacher)
+        collection = department_media_collections(self.departments[0]).get()
+        upload_image = reverse("workbench:images_chooser:create")
+        upload_document = reverse("workbench:documents_chooser:create")
+        foreign = department_media_collections(self.departments[1]).get()
+        denied = self.client.post(
+            upload_image,
+            {"collection": foreign.pk, "title": "配图", "file": media_upload("images")},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        self.assertEqual(denied.status_code, 403)
+        invalid = media_upload("images")
+        invalid.name = "讲义.pdf"
+        invalid.content_type = "application/pdf"
+        error = self.client.post(upload_document, {"title": "讲义", "file": invalid})
+        self.assertIn("无法识别文件内容", error.json()["htmlFragment"])
+
+        image = self.client.post(
+            upload_image, {"title": "配图", "file": media_upload("images")}
+        ).json()["result"]
+        document = self.client.post(
+            upload_document, {"title": "讲义", "file": media_upload("documents")}
+        ).json()["result"]
+        self.assertTrue(image["preview"]["url"])
+        paragraph = DraftailRichTextArea(features=RICHTEXT_FEATURES).format_value
+        data = {
+            **article_data("图文报道", "preview"),
+            **stream_data(
+                ("paragraph", paragraph("<p>第一段</p>"), ""),
+                ("image", image["id"], ""),
+                ("paragraph", paragraph("<p>第二段</p>"), ""),
+            ),
+            "cover_image": image["id"],
+            "attachments": [document["id"]],
+        }
+        url = self.create_url()
+        preview = self.client.post(url, data)
+        self.assertContains(preview, 'class="block-image"')
+        self.assertContains(preview, "讲义")
+        error = self.client.post(url, {**data, "action": "publish", "summary": ""})
+        self.assertIn("summary", error.context["form"].errors)
+        self.assertContains(error, f'<option value="{document["id"]}" selected>讲义</option>')
+        self.assertFalse(ArticlePage.objects.exists())
+
+        self.assertEqual(self.client.post(url, {**data, "action": "draft"}).status_code, 302)
+        article = ArticlePage.objects.get()
+        self.assertEqual(
+            [block.block_type for block in article.body], ["paragraph", "image", "paragraph"]
+        )
+        self.assertEqual(article.body[1].value, get_image_model().objects.get())
+        self.assertEqual(article.cover_image, article.body[1].value)
+        self.assertEqual(article.cover_image.collection, collection)
+        attachment = article.attachments.get()
+        self.assertEqual(attachment, get_document_model().objects.get())
+        self.assertEqual(attachment.collection, collection)
+
     def test_department_authorization_and_existing_admin_blocks(self):
         media_root = self.enterContext(TemporaryDirectory())
         self.enterContext(override_settings(MEDIA_ROOT=media_root))

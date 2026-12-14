@@ -1,21 +1,30 @@
 {% extends "workbench/base.html" %}
-{% load wagtailadmin_tags %}
+{% load static wagtailadmin_tags %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/workbench-content.css' %}">
+{% endblock %}
 
 {% block content %}
-    <section class="plg-panel plg-form-section" aria-labelledby="new-content">
+    <section class="plg-panel plg-form-section plg-publish" aria-labelledby="new-content">
         <h2 id="new-content">新建内容</h2>
-        <nav class="plg-tabs plg-editor-actions" aria-label="内容类型">
-            {% for value, label in types %}
-                <a href="?type={{ value }}"{% if value == kind %} aria-current="page"{% endif %}>{{ label }}</a>
+        <h3><span>1</span>选择内容类型</h3>
+        <nav aria-label="内容类型">
+            {% for value, label, icon in types %}
+                <a href="?type={{ value }}"{% if value == kind %} aria-current="page"{% endif %}>
+                    {% icon name=icon %} {{ label }}
+                </a>
             {% endfor %}
         </nav>
-        <div class="plg-panel-heading"><h3>选择发布板块</h3></div>
+        <h3><span>2</span>选择发布板块</h3>
         <ul class="plg-rows">
             {% for container, section in choices %}
                 <li>
                     <a class="plg-content-row plg-media-row" href="{% url 'workbench:content_create' kind container.pk %}">
                         <span class="plg-section-tag plg-tone-{{ section.slug }}">{{ section.title }}</span>
                         {% if request.workbench.is_admin %}<span>{{ container.department.name }}</span>{% endif %}
+                        <span class="plg-start-writing">新建{{ type_label }}</span>
                         {% icon name="arrow-right" classname="plg-link-arrow" %}
                     </a>
                 </li>
