@@ -1,13 +1,9 @@
-{% extends "wagtailadmin/admin_base.html" %}
-{% load static wagtailadmin_tags wagtailcore_tags i18n %}
-{# AVR②（契约 §3 品牌识别）。上游：Wagtail 7.4.2 wagtailadmin/base.html（61 行）。唯一改动：填充 branding_logo 块——侧栏为 React 渲染，官方替换口即 template[data-wagtail-sidebar-branding-logo] 内容（sidebar.js 检测非空后以 a.sidebar-custom-branding 呈现），以 Peiligo 校徽与字标替换默认鸟标。升级 7.4.x 时请与上游重新 diff；其余逐行保持上游原样。 #}
+{% extends "workbench/shell.html" %}
+{% load wagtailadmin_tags i18n %}
 
-{% block furniture %}
-    <template data-wagtail-sidebar-branding-logo>{% block branding_logo %}<span class="plg-brand__emblem" aria-hidden="true"><img class="plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" width="34" height="34" alt=""><img class="plg-logo-img--dark" src="{% static 'img/peiligo-admin-logo-dark.svg' %}" width="34" height="34" alt=""></span><span class="plg-brand__name">Peiligo<span class="plg-brand__dot">.</span></span>{% endblock %}</template>
-    {% sidebar_props %}
-    <aside id="wagtail-sidebar" class="sidebar-loading" aria-label="{% trans 'Sidebar' %}" data-wagtail-sidebar data-controller="w-kbd" data-w-kbd-key-value="["></aside>
+{% block workspace %}
     {% keyboard_shortcuts_dialog %}
-    <main class="content-wrapper w-overflow-x-hidden" id="main">
+    <main class="plg-admin content-wrapper" id="main" tabindex="-1">
         <div class="content">
             {# Always show messages div so it can be appended to by JS #}
             <div class="messages" role="status" data-controller="w-messages" data-action="w-messages:add@document->w-messages#add w-messages:clear@document->w-messages#clear" data-w-messages-added-class="new" data-w-messages-show-class="appear" data-w-messages-show-delay-value="100">

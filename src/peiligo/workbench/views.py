@@ -3,7 +3,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from wagtail.admin.site_summary import SiteSummaryPanel
+from wagtail.admin.menu import SubmenuMenuItem, admin_menu
 from wagtail.admin.views.account import (
     AccountView as WagtailAccountView,
 )
@@ -12,10 +12,12 @@ from wagtail.admin.views.account import (
     LocaleSettingsPanel,
     ThemeSettingsPanel,
 )
+from wagtail.admin.views.home import HomeView
 from wagtail.users.models import UserProfile
 
 from .content import draft_pages
 from .listings import RECENT_ORDER, content_rows, listing_pages
+from .media import admin_media_links
 from .metrics import count_new_content_today, count_readable_content, read_rolling_pv
 
 
@@ -34,6 +36,14 @@ def administrator(request):
             else "暂无记录"
         )
         pv_card.update(value="数据暂不可用", detail=f"最近成功读取 {recent}")
+    summary = [
+        ("篇内容", request.workbench.content_pages().count(), "doc-empty", "workbench:content")
+    ]
+    for label, policy, icon, route in admin_media_links(request.user):
+        assets = policy.instances_user_has_any_permission_for(
+            request.user, {"add", "change", "delete", "choose"}
+        )
+        summary.append((label, assets.count(), icon, route))
     return render(
         request,
         "workbench/administrator.html",
@@ -44,7 +54,7 @@ def administrator(request):
                 {"label": "当前可读内容", "value": count_readable_content()},
                 {"label": "今日新增内容", "value": count_new_content_today()},
             ],
-            "site_summary": SiteSummaryPanel(request),
+            "site_summary": summary,
         },
     )
 
@@ -133,6 +143,22 @@ def system(request):
                     "doc-full",
                     "wagtailadmin_reports:site_history",
                 ),
+                ("站点维护", "页面树、片段、报告与设置", "cogs", "workbench:native"),
             ),
         },
     )
+
+
+class MaintenanceView(HomeView):
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        links = []
+        groups = [("内容", links)]
+        for item in sorted(admin_menu.menu_items_for_request(self.request), key=lambda i: i.order):
+            if isinstance(item, SubmenuMenuItem):
+                items = item.menu.menu_items_for_request(self.request)
+                groups.append((item.label, sorted(items, key=lambda i: i.order)))
+            else:
+                links.append(item)
+        context.update(menu_groups=groups, active_section="workbench:system")
+        return context

@@ -1,7 +1,14 @@
 {% load static wagtailadmin_tags %}
-{% with current=request.resolver_match.view_name %}
+{% with current=request.workbench_section|default:request.resolver_match.view_name %}
     <aside class="plg-sidebar" aria-label="工作台侧栏">
         <div class="plg-sidebar-head">
+            <button type="button" class="plg-icon-button plg-sidebar-toggle" data-controller="w-kbd" data-w-kbd-key-value="[" aria-expanded="true" aria-controls="plg-nav" aria-label="折叠侧栏" title="折叠侧栏">
+                <svg class="plg-toggle-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2.75" y="3.5" width="14.5" height="13" rx="2.5"/>
+                    <path d="M7.5 3.5v13"/>
+                    <path class="plg-toggle-chevron" d="M12.75 8.25 10.75 10l2 1.75"/>
+                </svg>
+            </button>
             <a class="plg-brand" href="{% url 'workbench:home' %}" aria-label="Peiligo 工作台">
                 <span class="plg-brand__emblem" aria-hidden="true">
                     <img class="plg-logo-img--light" src="{% static 'img/peiligo-admin-logo-light.svg' %}" width="34" height="34" alt="">
@@ -9,13 +16,6 @@
                 </span>
                 <span class="plg-nav-label plg-brand__wordmark">Peiligo<span class="plg-brand__dot">.</span></span>
             </a>
-            <button type="button" class="plg-icon-button plg-sidebar-toggle" aria-expanded="true" aria-controls="plg-nav" aria-label="折叠侧栏" title="折叠侧栏">
-                <svg class="plg-toggle-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2.75" y="3.5" width="14.5" height="13" rx="2.5"/>
-                    <path d="M7.5 3.5v13"/>
-                    <path class="plg-toggle-chevron" d="M12.75 8.25 10.75 10l2 1.75"/>
-                </svg>
-            </button>
         </div>
         <nav id="plg-nav" aria-label="工作台导航">
             <ul class="plg-nav-list">

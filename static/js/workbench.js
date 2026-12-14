@@ -62,24 +62,65 @@ const shell = document.querySelector("[data-sidebar-user]");
 
 if (shell) {
     const toggle = shell.querySelector(".plg-sidebar-toggle");
+    const workspace = shell.querySelector(".plg-workspace");
+    const mobile = window.matchMedia("(max-width: 760px)");
     const sidebarKey = `peiligo:workbench:sidebar:${shell.dataset.sidebarUser}`;
 
-    function setSidebarCollapsed(collapsed) {
-        shell.classList.toggle("plg-shell--collapsed", collapsed);
-        const label = collapsed ? "展开侧栏" : "折叠侧栏";
-        toggle.setAttribute("aria-expanded", String(!collapsed));
+    function setSidebar(expanded) {
+        const drawerOpen = mobile.matches && expanded;
+        shell.classList.toggle("plg-shell--collapsed", !mobile.matches && !expanded);
+        shell.classList.toggle("plg-shell--drawer-open", drawerOpen);
+        workspace.inert = drawerOpen;
+        const label = expanded ? (mobile.matches ? "关闭侧栏" : "折叠侧栏") : "展开侧栏";
+        toggle.setAttribute("aria-expanded", String(expanded));
         toggle.setAttribute("aria-label", label);
         toggle.title = label;
     }
 
-    setSidebarCollapsed(localStorage.getItem(sidebarKey) === "collapsed");
+    function syncSidebar() {
+        setSidebar(!mobile.matches && localStorage.getItem(sidebarKey) !== "collapsed");
+    }
+
+    function closeDrawer() {
+        setSidebar(false);
+        toggle.focus();
+    }
+
+    syncSidebar();
+    mobile.addEventListener("change", syncSidebar);
+    window.addEventListener("pageshow", syncSidebar);
     requestAnimationFrame(() => shell.classList.add("plg-shell--ready"));
 
     toggle.addEventListener("click", () => {
-        const collapsed = toggle.getAttribute("aria-expanded") === "true";
-        setSidebarCollapsed(collapsed);
-        localStorage.setItem(sidebarKey, collapsed ? "collapsed" : "expanded");
+        const expanded = toggle.getAttribute("aria-expanded") !== "true";
+        setSidebar(expanded);
+        if (!mobile.matches) localStorage.setItem(sidebarKey, expanded ? "expanded" : "collapsed");
     });
+    shell.querySelector(".plg-sidebar-backdrop").addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && shell.classList.contains("plg-shell--drawer-open")) {
+            closeDrawer();
+        }
+    });
+}
+
+const admin = document.querySelector(".plg-admin");
+
+if (admin) {
+    function labelListingRows() {
+        const tables = admin.querySelectorAll("#listing-results > table.listing, .govaudit-filters + table");
+        for (const table of tables) {
+            const headers = table.querySelectorAll("thead th");
+            if (headers.length < 3) continue;
+            table.classList.add("plg-stacked");
+            for (const cell of table.querySelectorAll("tbody td")) {
+                cell.dataset.label = headers[cell.cellIndex].textContent.trim();
+            }
+        }
+    }
+
+    labelListingRows();
+    document.addEventListener("w-swap:success", labelListingRows);
 }
 
 const themeForm = document.querySelector("[data-theme-toggle-form]");
