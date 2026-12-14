@@ -145,7 +145,12 @@ class WorkbenchTests(TestCase):
         self.sign_in("teacher-a")
         change = reverse("passwordgate_change")
         self.assertRedirects(self.client.get("/admin/"), change)
+        self.assertRedirects(self.client.get(account), change, fetch_redirect_response=False)
         self.assertContains(self.client.get(change), "设置新密码")
+        catalog = self.client.get(reverse("wagtailadmin_javascript_catalog"))
+        self.assertEqual(catalog.status_code, 200)
+        sprite = self.client.get(reverse("wagtailadmin_sprite"), {"h": "test"})
+        self.assertContains(sprite, "<svg")
         new_password = token_urlsafe(24)
         self.assertRedirects(
             self.client.post(

@@ -1,8 +1,8 @@
 """F-05R（SB §2.4 ③）：后台入口强制改密中间件（服务端路由级）。
 
 已登录且密码未设定（PasswordState.password_last_set 为空）的用户访问
-任意路由时，一律 302 到改密页，直到改密完成；改密页与登出端点除外
-（否则无法自救退出）。匿名请求不经过本闸门——登录仍走 Django/Wagtail
+受保护路由时，一律 302 到改密页，直到改密完成。改密页、所需的公开资源
+和登出端点放行。匿名请求不经过本闸门——登录仍走 Django/Wagtail
 原生流程，axes 前置闸门不受影响。
 
 路径口径与 src/peiligo/urls.py 的挂载点耦合（admin/ 前缀＋
@@ -12,12 +12,14 @@ register_admin_urls 注册的 password-change/）。
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 
-# 闸门放行清单：改密页本身＋登出（被强制改密者必须仍能登出）。
+# 图标请求若重定向到改密页，Wagtail 会把整页 HTML 注入图标容器。
 # DEBUG 静态/媒体由 runserver 直供，同列放行；生产由 Caddy 直供不经此。
 GATE_EXEMPT_PATHS = frozenset(
     {
         "/admin/password-change/",
         "/admin/logout/",
+        "/admin/jsi18n/",
+        "/admin/sprite/",
     }
 )
 _GATE_STATIC_PREFIXES = ("/static/", "/media/")
