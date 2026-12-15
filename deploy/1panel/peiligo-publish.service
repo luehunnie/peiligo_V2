@@ -5,6 +5,6 @@ After=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/docker exec peiligo-aliyun-web-v2-1 /usr/bin/timeout --kill-after=5s 90s python manage.py expire_pages
+ExecStart=/usr/bin/docker exec peiligo-202612-web /usr/bin/timeout --kill-after=5s 90s python manage.py expire_pages
 TimeoutStartSec=110s
 Nice=10

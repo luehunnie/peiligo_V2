@@ -1,7 +1,8 @@
-name: peiligo-aliyun
+name: peiligo-202612
 
 services:
   db:
+    container_name: peiligo-202612-db
     image: postgres:18
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -17,13 +18,14 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
 
-  web-v2:
+  web:
+    container_name: peiligo-202612-web
     image: peiligo-aliyun-web:${PEILIGO_REVISION:?PEILIGO_REVISION is required}
     depends_on:
       db:
         condition: service_healthy
     environment:
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?ALLOWED_HOSTS is required},web-v2
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?ALLOWED_HOSTS is required},web
       BACKUP_ROOT: ${BACKUP_ROOT:-/data/backups}
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS}
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -33,6 +35,7 @@ services:
       HSTS_SECONDS: ${HSTS_SECONDS:-3600}
       MEDIA_ROOT: /data/media
       OPS_LOG_FILE: ${OPS_LOG_FILE:-}
+      PEILIGO_ACCESS_LOG_PATH: /mnt/peiligo-logs/access.log
       SECONDARY_BACKUP_DIR: ${SECONDARY_BACKUP_DIR:-}
       SECRET_KEY: ${SECRET_KEY}
       WAGTAILADMIN_BASE_URL: ${WAGTAILADMIN_BASE_URL:?WAGTAILADMIN_BASE_URL is required}
@@ -44,31 +47,33 @@ services:
       start_period: 60s
     mem_limit: 384m
     ports:
-      - '127.0.0.1:18100:8000'
+      - '127.0.0.1:18110:8000'
     restart: unless-stopped
     volumes:
-      - /opt/1panel/www/sites/peiligo/shared/media:/data/media
-      - /opt/1panel/www/sites/peiligo/shared/static:/data/static
+      - /opt/1panel/www/sites/peiligo/release-202612/media:/data/media
+      - /opt/1panel/www/sites/peiligo/release-202612/static:/data/static
+      - /opt/1panel/www/sites/peiligo/log:/mnt/peiligo-logs:ro
       - backups:/data/backups
 
-  frontend-v2:
+  frontend:
+    container_name: peiligo-202612-frontend
     image: peiligo-frontend:${PEILIGO_REVISION:?PEILIGO_REVISION is required}
     depends_on:
-      web-v2:
+      web:
         condition: service_healthy
     environment:
-      PEILIGO_API_BASE_URL: http://web-v2:8000/api/v1
+      PEILIGO_API_BASE_URL: http://web:8000/api/v1
     mem_limit: 256m
     ports:
-      - '127.0.0.1:18101:4321'
+      - '127.0.0.1:18111:4321'
     restart: unless-stopped
 
 networks:
   default:
-    name: peiligo-aliyun_default
+    name: peiligo-202612_default
 
 volumes:
   pgdata:
-    name: peiligo-aliyun_pgdata
+    name: peiligo-202612_pgdata
   backups:
-    name: peiligo-aliyun_backups
+    name: peiligo-202612_backups
