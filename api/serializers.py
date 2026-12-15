@@ -215,7 +215,7 @@ def section_overview(section, pages):
     return {
         "section": home_section(section),
         "entries": [
-            {"title": page.title, "url": page.url, "published_at": iso(page.published_at)}
+            {"title": page.title, "url": page.url, "published_at": iso(page.first_published_at)}
             for page in pages
         ],
     }

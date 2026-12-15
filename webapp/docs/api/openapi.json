@@ -734,7 +734,7 @@
           "event_status"
         ],
         "properties": {
-          "type": { "type": "string", "enum": ["notice", "article", "material", "guide"] },
+          "type": { "$ref": "#/components/schemas/PageTypeEnum" },
           "id": { "type": "integer" },
           "title": { "type": "string" },
           "href": { "type": "string" },

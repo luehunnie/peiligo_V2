@@ -1,0 +1,74 @@
+name: peiligo-aliyun
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 256m
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  web-v2:
+    image: peiligo-aliyun-web:${PEILIGO_REVISION:?PEILIGO_REVISION is required}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?ALLOWED_HOSTS is required},web-v2
+      BACKUP_ROOT: ${BACKUP_ROOT:-/data/backups}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DJANGO_SETTINGS_MODULE: peiligo.settings.production
+      FEEDBACK_EMAIL: ${FEEDBACK_EMAIL:-feedback@example.com}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
+      HSTS_SECONDS: ${HSTS_SECONDS:-3600}
+      MEDIA_ROOT: /data/media
+      OPS_LOG_FILE: ${OPS_LOG_FILE:-}
+      SECONDARY_BACKUP_DIR: ${SECONDARY_BACKUP_DIR:-}
+      SECRET_KEY: ${SECRET_KEY}
+      WAGTAILADMIN_BASE_URL: ${WAGTAILADMIN_BASE_URL:?WAGTAILADMIN_BASE_URL is required}
+    healthcheck:
+      test: [CMD, python, '-c', "import os,urllib.request; h=os.environ['ALLOWED_HOSTS'].split(',')[0].strip(); urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/healthz/', headers={'Host': h}), timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 384m
+    ports:
+      - '127.0.0.1:18100:8000'
+    restart: unless-stopped
+    volumes:
+      - /opt/1panel/www/sites/peiligo/shared/media:/data/media
+      - /opt/1panel/www/sites/peiligo/shared/static:/data/static
+      - backups:/data/backups
+
+  frontend-v2:
+    image: peiligo-frontend:${PEILIGO_REVISION:?PEILIGO_REVISION is required}
+    depends_on:
+      web-v2:
+        condition: service_healthy
+    environment:
+      PEILIGO_API_BASE_URL: http://web-v2:8000/api/v1
+    mem_limit: 256m
+    ports:
+      - '127.0.0.1:18101:4321'
+    restart: unless-stopped
+
+networks:
+  default:
+    name: peiligo-aliyun_default
+
+volumes:
+  pgdata:
+    name: peiligo-aliyun_pgdata
+  backups:
+    name: peiligo-aliyun_backups
